@@ -271,7 +271,9 @@ Stage 1 reads those rows as a new cohort.
 `customer_id`. It computes `spend` (`AGG_SUM`), `orders`
 (`AGG_DISTINCT_COUNT order_id`), `first_month` (`AGG_MIN` of `ATTR_DATE_PART`
 year_month) and twelve `active_mMM` flags (`AGG_MAX` of an `ATTR_FORMULA` such as
-`order_date >= 20120 && order_date < 20148 ? 1 : 0`; the bounds are epoch days).
+`month_index(order_date) - 2025 * 12 == 1 ? 1 : 0` for February: `month_index` is
+`year * 12 + month - 1`, so the difference counts calendar months from January
+2025 with no hand-coded epoch-day ranges).
 Stage 1 groups by `first_month` and averages each flag, which gives the share of
 the cohort active in each month. Run time: **162–191 s** in the 16 GiB container
 (see the note below the tables).

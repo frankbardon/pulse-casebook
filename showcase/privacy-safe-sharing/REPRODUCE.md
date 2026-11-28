@@ -11,7 +11,7 @@ The showcase needs Pulse `v1.0.0-alpha.46` or later: alpha.35 carries the synth-
 comparisons, which are single `union` requests. `run.sh` also runs every process under `--strict`
 and relies on exit statuses alone; until the next Pulse tag carries that, build the v1 release
 branch by name (the casebook `Makefile` still pins alpha.35 for the other showcases). The responses
-were recorded on `v1.0.0-alpha.48-182-gfa7ed3451`. From the casebook repo root:
+were recorded on `v1.0.0-alpha.48-183-gf73256a98`. From the casebook repo root:
 
 ```bash
 # 1. build the CLI from the v1 release branch (the root Makefile's pin is older)

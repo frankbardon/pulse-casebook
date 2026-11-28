@@ -16,7 +16,7 @@ ship in `v1.0.0-alpha.22`, but before alpha.40 the retention chain does not fit
 16 GB without a memory limit. `run-all.sh` also runs every predict and process
 under `--strict` and relies on exit statuses alone; until the next Pulse tag
 carries that, build the v1 release branch of the local checkout (verified with
-`v1.0.0-alpha.48-182-gfa7ed3451`):
+`v1.0.0-alpha.48-183-gf73256a98`):
 
 ```sh
 cd <casebook repo root>
@@ -67,7 +67,7 @@ that holds the cohorts.
 
 Counts and sums are deterministic (spec + seed), and every 4-worker run returns
 byte-identical data to its 1-worker twin. Every check below was re-run on the v1
-release branch build (`v1.0.0-alpha.48-182-gfa7ed3451`, 2026-11-28): every count
+release branch build (`v1.0.0-alpha.48-183-gf73256a98`, 2026-11-28): every count
 and sum matched, and only the archive byte sizes moved (by about 1 KB and 5 KB)
 with the shard archive's own layout. Timings are indicative only: they were
 measured on an Apple M1 Max (10 cores, 32 GB, macOS) with every scan pinned to 4

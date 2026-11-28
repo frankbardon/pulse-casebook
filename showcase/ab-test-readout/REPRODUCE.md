@@ -9,7 +9,7 @@ committed. The commands use `jq` only to pull numbers out of the Pulse JSON enve
 # Needs a Pulse build that includes the synth-realism work (pulse roadmap U52) and `--strict`
 # on every predict and process. Until the next Pulse tag carries both, build the v1 release
 # branch of the local checkout; from the casebook repo root (verified with
-# v1.0.0-alpha.48-182-gfa7ed3451):
+# v1.0.0-alpha.48-183-gf73256a98):
 make pulse PULSE_REF=pre-v1 && cp bin/pulse /tmp/pulse
 rm -rf /tmp/ab-test-readout && cp -r showcase/ab-test-readout /tmp/ab-test-readout
 cd /tmp/ab-test-readout
@@ -47,7 +47,7 @@ $P api compose -r req/11_readout.compose.json --json --parallel 0
 ```
 
 Expected:
-- `ab_test.pulse` is 1,281,594 bytes, SHA-256 `33bd741c2ddcc9880b8568e80fcc50ab1db2b70627d974e723c3975d145feceb`.
+- `ab_test.pulse` is 1,281,592 bytes, SHA-256 `56b0052d67155235ec65c8447eda173c0e52a8399ee3bad6a8c97efb0b414248`.
 - The script ends with `wrote 16 envelopes to out/`; every envelope has `errors: []` and `warnings: []`.
 
 ## 3. Check the key numbers

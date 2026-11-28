@@ -26,7 +26,7 @@ half its source strength.
 > which need Pulse `v1.0.0-alpha.46` or later (`capability:union`). `run.sh` also runs every process
 > under `--strict` and relies on exit statuses alone; until the next Pulse tag carries that,
 > build the v1 release branch (`make pulse PULSE_REF=pre-v1`, see [REPRODUCE.md](REPRODUCE.md)). The
-> responses in `out/` were recorded on `v1.0.0-alpha.48-182-gfa7ed3451`.
+> responses in `out/` were recorded on `v1.0.0-alpha.48-183-gf73256a98`.
 
 ---
 
@@ -425,7 +425,9 @@ the source and 4.8 in the twin.
 #### 7d. Independence tests (`req/07_chisq_tests.json`)
 
 Five union requests, each a `TEST_CHISQ` of the field × churned grouped by `_source`: one result
-per cohort, in one response (the contingency tables are in each result's `details`):
+per cohort, in one response (the contingency tables are in each result's `details`). `churned`,
+`autopay` and `frequent_caller` are `packed_bool` flags, and the test reads a flag directly as the
+levels `0` / `1`, so no recoded yes/no categorical is needed:
 
 | Field × churned | Source χ² (df) | p | Twin χ² | p | Same conclusion at α = 0.05? |
 |---|---|---|---|---|---|

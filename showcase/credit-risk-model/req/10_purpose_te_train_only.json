@@ -13,7 +13,7 @@
           0.3
         ],
         "seed": 42,
-        "stratify": "outcome"
+        "stratify": "default_12m"
       }
     },
     {

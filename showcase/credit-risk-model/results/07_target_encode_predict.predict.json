@@ -26,7 +26,7 @@
               0.3
             ],
             "seed": 42,
-            "stratify": "outcome"
+            "stratify": "default_12m"
           }
         },
         {
@@ -55,7 +55,7 @@
       ]
     },
     "schema_info": {
-      "field_count": 20,
+      "field_count": 19,
       "fields": [
         "loan_id",
         "application_date",
@@ -73,7 +73,6 @@
         "home_ownership",
         "delinq_2yrs",
         "default_12m",
-        "outcome",
         "fico_at_month_12",
         "collections_flag",
         "recovery_amount"

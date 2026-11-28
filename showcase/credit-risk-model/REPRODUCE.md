@@ -7,7 +7,7 @@ Everything runs through the `pulse` CLI. The cohort is regenerated from its synt
 ```sh
 # Needs a Pulse build that includes the synth-realism work (pulse roadmap U52) and `--strict` on every
 # predict and process. Until the next Pulse tag carries both, build the v1 release branch of the local
-# checkout; from the casebook repo root (verified with v1.0.0-alpha.48-182-gfa7ed3451):
+# checkout; from the casebook repo root (verified with v1.0.0-alpha.48-183-gf73256a98):
 make pulse PULSE_REF=pre-v1 && cp bin/pulse /tmp/pulse
 ```
 
@@ -59,13 +59,13 @@ The committed `results/` directory holds the responses from the reference run. A
 
 | Step | Response file → path | Expected |
 |---|---|---|
-| synth | stdout | `Generated 60000 rows -> loans.pulse (rejected 5316)`; `loans.pulse` SHA-256 `70be6c850db76768eb5bbe367953908e3c23f5262efd2947378ca9d0e822d960`; `results/00_inspect.txt` lists 20 fields, none of them simulation-only |
+| synth | stdout | `Generated 60000 rows -> loans.pulse (rejected 5316)`; `loans.pulse` SHA-256 `3282d5ddd2544990745de29ef6fcd3b7f74c914e1693543fe5ec4042011059c6`; `results/00_inspect.txt` lists 19 fields, none of them simulation-only and none a label twin of `default_12m` |
 | all | every `results/*.json` | `errors: []` and `warnings: []` everywhere except step 7 |
 | 1 | `01_profile.json` → `data.data[0]` | `applications` 60000, `defaults` 7359, `default_rate` 0.12265, `total_principal_usd` `"724849873.00"`, `mean_principal_usd` `"12080.8312"`, `median_fico` 695, `null_emp_length` 3693, `null_revol_util` 1810 |
 | 1 | `01_profile.json` → `components` `mean_dti_pct.operator.sum` | 1082157.02 |
 | 2 | `02a` / `02b` → `default_rate` | 0.18711075… (3693 rows) / 0.11842222… (56307 rows) |
 | 3 | `03_rate_by_band.json` | A 0.028503… (7192) … G 0.319595… (2475) |
-| 5 | `05_leak_check.json` | defaulted: `mean_fico_at_month_12` 606.87…, `collections_rate` 0.857861…; performing: 704.22…, 0.008947… |
+| 5 | `05_leak_check.json` | rows in key order `default_12m` `"0"` then `"1"`; `"1"` (defaulted): `mean_fico_at_month_12` 606.87…, `collections_rate` 0.857861…; `"0"` (performing): 704.22…, 0.008947… |
 | 6 | `06_features_split.json` | split 0: 42000 loans, rate 0.122642…, `"508475160.00"`; split 1: 18000, 0.122666…, `"216374713.00"` |
 | 6b | `06b_dti_buckets.json` | `under 10%` 9499 / 0.083271…, `10-20%` 26488, `20-30%` 19969, `30% and over` 4044 / 0.189910…, in that order |
 | 7 | `07_target_encode_predict.predict.json` and `07_target_encode_predict.json` → `errors[0].code` | `PULSE_FEAT_TARGET_LEAKAGE_RISK` (predict `valid: false`; both exit 1 under `--strict`) |
@@ -84,9 +84,10 @@ The committed `results/` directory holds the responses from the reference run. A
 | 14 | `responses[2].tests[].statistic` | KS: final 0.35105694…, all-22 0.34985105…, true-PD 0.36006260…, leaky 0.93641799… |
 | 15 | `15_explain_request.txt` line 2 / `15_explain_response.txt` line 1 | `valid: true`; "3 responses side by side and 3 regression fits; 45 of 61 inferential findings show evidence at their alpha" |
 
-Reference run (pulse built from the v1 release branch, `v1.0.0-alpha.48-182-gfa7ed3451`), from a fresh copy of the directory: every value above matched.
+Reference run (pulse built from the v1 release branch, `v1.0.0-alpha.48-183-gf73256a98`), from a fresh copy of the directory: every value above matched.
 
 ## Notes
 
 - `loans.pulse` (≈ 5.8 MB) is not committed (`*.pulse` is gitignored); `run.sh` regenerates it.
+- The file has no label twin of the target: `default_12m` (`packed_bool`) stratifies the split, groups step 5 (keys `"0"` / `"1"`) and splits the KS tests directly. A rule's `bernoulli()` / `uniform()` draw is keyed by the rule's position, so when the twin's rule was removed the `recovery_amount` null rule moved up one place and `collections_flag` keeps its position: every value in the file, and every figure here, is unchanged.
 - The spec's true PD and its shared post-outcome draw are `"output": false` helper fields, so the file has no simulation-only column. Steps 13–14 rebuild the true PD in the request (`ATTR_FORMULA` `true_pd`) from application-time columns, only for the evaluation rows; it is never a model input.

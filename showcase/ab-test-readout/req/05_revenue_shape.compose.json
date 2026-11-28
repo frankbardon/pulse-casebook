@@ -13,7 +13,7 @@
      ]},
     {"label": "payers_only",
      "cohort": {"filename": "ab_test.pulse", "data_dir": "."},
-     "filterers": [{"type": "FILTER_INCLUDE", "field": "paid_converted", "values": ["yes"]}],
+     "filterers": [{"type": "FILTER_INCLUDE", "field": "paid_converted", "values": ["1"]}],
      "groups": [{"type": "GROUP_CATEGORY", "field": "arm"}],
      "aggregations": [
        {"type": "AGG_COUNT", "field": "user_id", "label": "payers"},
