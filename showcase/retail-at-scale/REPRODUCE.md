@@ -68,8 +68,12 @@ that holds the cohorts.
 Counts and sums are deterministic (spec + seed), and every 4-worker run returns
 byte-identical data to its 1-worker twin. Every check below was re-run on the v1
 release branch build (`v1.0.0-alpha.48-183-gf73256a98`, 2026-11-28): every count
-and sum matched, and only the archive byte sizes moved (by about 1 KB and 5 KB)
-with the shard archive's own layout. Timings are indicative only: they were
+and sum matched, and only the archive byte sizes moved, both from archive
+features added in alpha.40. The 12-shard archive grew 1,277 bytes: the archive's
+`_schema.pulse` now carries a per-shard distinct-value (`DIST`) trailer. The
+appended archive grew a further 3.5 KB or so: `shard add` appends at the tail,
+leaving the superseded `_schema.pulse` and central directory as dead bytes.
+Timings are indicative only: they were
 measured on an Apple M1 Max (10 cores, 32 GB, macOS) with every scan pinned to 4
 workers, while other jobs were running and the system was swapping.
 
