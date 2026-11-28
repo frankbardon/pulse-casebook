@@ -6,10 +6,11 @@ committed. The commands use `jq` only to pull numbers out of the Pulse JSON enve
 ## 1. Build Pulse and copy the example to a scratch directory
 
 ```bash
-# Needs a Pulse build that includes the synth-realism work (pulse roadmap U52): the spec's
-# `"output": false` helper fields and sampler-less rule-determined categoricals. That is
-# v1.0.0-alpha.35, which the casebook Makefile pins; from the casebook repo root:
-make pulse && cp bin/pulse /tmp/pulse
+# Needs a Pulse build that includes the synth-realism work (pulse roadmap U52) and `--strict`
+# on every predict and process. Until the next Pulse tag carries both, build the v1 release
+# branch of the local checkout; from the casebook repo root (verified with
+# v1.0.0-alpha.48-182-gfa7ed3451):
+make pulse PULSE_REF=pre-v1 && cp bin/pulse /tmp/pulse
 rm -rf /tmp/ab-test-readout && cp -r showcase/ab-test-readout /tmp/ab-test-readout
 cd /tmp/ab-test-readout
 ```
@@ -20,38 +21,38 @@ cd /tmp/ab-test-readout
 PULSE=/tmp/pulse ./run_all.sh        # writes 16 JSON envelopes to out/
 ```
 
-`run_all.sh` runs these commands in order (all from this directory):
+`run_all.sh` runs these commands in order (all from this directory). Every leaf that takes
+`--strict` (predict, predict-compose, process) runs under it, which turns any warning into an
+error, and `set -e` stops the script at the first non-zero exit status: a `--json` command exits 1
+whenever its envelope carries an error, so the script never parses the JSON to find out.
 
 ```bash
 P=/tmp/pulse
 $P synth from-schema -s data/ab_test.synth.json -o ab_test.pulse --seed 2026 --json
 $P cohort inspect ab_test.pulse --json
-$P api predict -r req/01_predict_battery.json --json
-$P api predict -r req/04_metric_battery.json --json
-$P api process -r req/02_srm_gof.json --json
-$P api process -r req/03_srm_by_week_and_balance.json --json
-$P api process -r req/04_metric_battery.json --json
+$P api predict -r req/01_predict_battery.json --json --strict
+$P api predict -r req/04_metric_battery.json --json --strict
+$P api process -r req/02_srm_gof.json --json --strict
+$P api process -r req/03_srm_by_week_and_balance.json --json --strict
+$P api process -r req/04_metric_battery.json --json --strict
 $P api compose -r req/05_revenue_shape.compose.json --json
-$P api process -r req/06_revenue_tests.json --json
-$P api process -r req/07_regression_adjustment.json --json
-$P api process -r req/08_cuped_welch.json --json
+$P api process -r req/06_revenue_tests.json --json --strict
+$P api process -r req/07_regression_adjustment.json --json --strict
+$P api process -r req/08_cuped_welch.json --json --strict
 $P api compose -r req/09_segments.compose.json --json
-$P api process -r req/10_heterogeneity.json --json
-$P api predict-compose -r req/11_readout.compose.json --json
+$P api process -r req/10_heterogeneity.json --json --strict
+$P api predict-compose -r req/11_readout.compose.json --json --strict
 $P api compose -r req/11_readout.compose.json --json
 $P api compose -r req/11_readout.compose.json --json --parallel 0
 ```
 
 Expected:
 - `ab_test.pulse` is 1,281,594 bytes, SHA-256 `33bd741c2ddcc9880b8568e80fcc50ab1db2b70627d974e723c3975d145feceb`.
-- Every envelope has `errors: []` and `warnings: []`.
+- The script ends with `wrote 16 envelopes to out/`; every envelope has `errors: []` and `warnings: []`.
 
 ## 3. Check the key numbers
 
 ```bash
-# every envelope clean
-for f in out/*.json; do echo "$f $(jq -c '[(.errors|length),(.warnings|length)]' $f)"; done
-
 jq -c '.data | {streamable, streamable_reasons, p_values}' out/01_predict_battery.json out/01_predict_corrected.json
 jq -c '.data.tests[] | {statistic, df, p_value, observed: .details.observed}' out/02_srm_gof.json
 jq -c '.data.tests[] | {label, statistic, p_value, p_adjusted}' out/03_srm_by_week_and_balance.json

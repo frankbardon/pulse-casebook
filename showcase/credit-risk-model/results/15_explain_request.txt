@@ -2,11 +2,11 @@ This request batch runs 3 requests side by side and in all runs 3 filters, 21 fe
 valid: true
 
 - requests[0].filterers[0]: Filter 1 runs FILTER_INCLUDE on `split` with 1 listed value. Keeps only the rows whose field holds one of the listed values, such as two regions or three product codes.
-- requests[0].features[0]: Feature 1 runs FEAT_TRAIN_TEST_SPLIT. Labels every record train (0), validation (1) or test (2) by a seeded shuffle, so a model can be checked on records it never learned from.
-- requests[0].features[1]: Feature 2 runs FEAT_LOG on `annual_income`. Adds a column holding the natural log of 1 + the value, which pulls in a long tail of large values so a skewed field is easier to model.
-- requests[0].features[2]: Feature 3 runs FEAT_LOG on `loan_amount`. Adds a column holding the natural log of 1 + the value, which pulls in a long tail of large values so a skewed field is easier to model.
-- requests[0].features[3]: Feature 4 runs FEAT_ONE_HOT on `credit_band`. Turns a category field into one 0/1 column per category, so a model or a sum can treat each category as its own yes/no.
-- requests[0].features[4]: Feature 5 runs FEAT_ONE_HOT on `home_ownership`. Turns a category field into one 0/1 column per category, so a model or a sum can treat each category as its own yes/no.
+- requests[0].features[0]: Feature 1 runs FEAT_TRAIN_TEST_SPLIT. Labels every record train (0), validation (1) or test (2) by a seeded shuffle or by time, to check a model on records it never learned from.
+- requests[0].features[1]: Feature 2 runs FEAT_LOG on `annual_income`. Adds a field holding the natural log of 1 + the value, which pulls in a long tail of large values so a skewed field is easier to model.
+- requests[0].features[2]: Feature 3 runs FEAT_LOG on `loan_amount`. Adds a field holding the natural log of 1 + the value, which pulls in a long tail of large values so a skewed field is easier to model.
+- requests[0].features[3]: Feature 4 runs FEAT_ONE_HOT on `credit_band`. Turns a category field into one 0/1 field per category, so a model or a sum can treat each category as its own yes/no.
+- requests[0].features[4]: Feature 5 runs FEAT_ONE_HOT on `home_ownership`. Turns a category field into one 0/1 field per category, so a model or a sum can treat each category as its own yes/no.
 - requests[0].features[5]: Feature 6 runs FEAT_FREQUENCY_ENCODE on `purpose`. Replaces each category with the share of records that carry it, one number that says how common the category is.
 - requests[0].features[6]: Feature 7 runs FEAT_TARGET_ENCODE on `purpose`. Replaces each category with the average outcome of the records in that category, optionally pulled toward the overall average.
 - requests[0].attributes[0]: Attribute 1 runs ATTR_FORMULA. Adds a number to every row computed from the row's own fields with an expression, such as price * qty.
@@ -30,11 +30,11 @@ valid: true
 - requests[0].aggregations[4]: Aggregation 5 runs AGG_AVERAGE on `true_pd`. Average of a numeric field, over all rows or per group.
 - requests[0].aggregations[5]: Aggregation 6 runs AGG_SUM on `loan_amount`. Total of a numeric field, over all rows or per group.
 - requests[1].filterers[0]: Filter 1 runs FILTER_INCLUDE on `split` with 1 listed value. Keeps only the rows whose field holds one of the listed values, such as two regions or three product codes.
-- requests[1].features[0]: Feature 1 runs FEAT_TRAIN_TEST_SPLIT. Labels every record train (0), validation (1) or test (2) by a seeded shuffle, so a model can be checked on records it never learned from.
-- requests[1].features[1]: Feature 2 runs FEAT_LOG on `annual_income`. Adds a column holding the natural log of 1 + the value, which pulls in a long tail of large values so a skewed field is easier to model.
-- requests[1].features[2]: Feature 3 runs FEAT_LOG on `loan_amount`. Adds a column holding the natural log of 1 + the value, which pulls in a long tail of large values so a skewed field is easier to model.
-- requests[1].features[3]: Feature 4 runs FEAT_ONE_HOT on `credit_band`. Turns a category field into one 0/1 column per category, so a model or a sum can treat each category as its own yes/no.
-- requests[1].features[4]: Feature 5 runs FEAT_ONE_HOT on `home_ownership`. Turns a category field into one 0/1 column per category, so a model or a sum can treat each category as its own yes/no.
+- requests[1].features[0]: Feature 1 runs FEAT_TRAIN_TEST_SPLIT. Labels every record train (0), validation (1) or test (2) by a seeded shuffle or by time, to check a model on records it never learned from.
+- requests[1].features[1]: Feature 2 runs FEAT_LOG on `annual_income`. Adds a field holding the natural log of 1 + the value, which pulls in a long tail of large values so a skewed field is easier to model.
+- requests[1].features[2]: Feature 3 runs FEAT_LOG on `loan_amount`. Adds a field holding the natural log of 1 + the value, which pulls in a long tail of large values so a skewed field is easier to model.
+- requests[1].features[3]: Feature 4 runs FEAT_ONE_HOT on `credit_band`. Turns a category field into one 0/1 field per category, so a model or a sum can treat each category as its own yes/no.
+- requests[1].features[4]: Feature 5 runs FEAT_ONE_HOT on `home_ownership`. Turns a category field into one 0/1 field per category, so a model or a sum can treat each category as its own yes/no.
 - requests[1].features[5]: Feature 6 runs FEAT_FREQUENCY_ENCODE on `purpose`. Replaces each category with the share of records that carry it, one number that says how common the category is.
 - requests[1].features[6]: Feature 7 runs FEAT_TARGET_ENCODE on `purpose`. Replaces each category with the average outcome of the records in that category, optionally pulled toward the overall average.
 - requests[1].attributes[0]: Attribute 1 runs ATTR_FORMULA. Adds a number to every row computed from the row's own fields with an expression, such as price * qty.
@@ -58,11 +58,11 @@ valid: true
 - requests[1].aggregations[4]: Aggregation 5 runs AGG_AVERAGE on `true_pd`. Average of a numeric field, over all rows or per group.
 - requests[1].aggregations[5]: Aggregation 6 runs AGG_SUM on `loan_amount`. Total of a numeric field, over all rows or per group.
 - requests[2].filterers[0]: Filter 1 runs FILTER_INCLUDE on `split` with 1 listed value. Keeps only the rows whose field holds one of the listed values, such as two regions or three product codes.
-- requests[2].features[0]: Feature 1 runs FEAT_TRAIN_TEST_SPLIT. Labels every record train (0), validation (1) or test (2) by a seeded shuffle, so a model can be checked on records it never learned from.
-- requests[2].features[1]: Feature 2 runs FEAT_LOG on `annual_income`. Adds a column holding the natural log of 1 + the value, which pulls in a long tail of large values so a skewed field is easier to model.
-- requests[2].features[2]: Feature 3 runs FEAT_LOG on `loan_amount`. Adds a column holding the natural log of 1 + the value, which pulls in a long tail of large values so a skewed field is easier to model.
-- requests[2].features[3]: Feature 4 runs FEAT_ONE_HOT on `credit_band`. Turns a category field into one 0/1 column per category, so a model or a sum can treat each category as its own yes/no.
-- requests[2].features[4]: Feature 5 runs FEAT_ONE_HOT on `home_ownership`. Turns a category field into one 0/1 column per category, so a model or a sum can treat each category as its own yes/no.
+- requests[2].features[0]: Feature 1 runs FEAT_TRAIN_TEST_SPLIT. Labels every record train (0), validation (1) or test (2) by a seeded shuffle or by time, to check a model on records it never learned from.
+- requests[2].features[1]: Feature 2 runs FEAT_LOG on `annual_income`. Adds a field holding the natural log of 1 + the value, which pulls in a long tail of large values so a skewed field is easier to model.
+- requests[2].features[2]: Feature 3 runs FEAT_LOG on `loan_amount`. Adds a field holding the natural log of 1 + the value, which pulls in a long tail of large values so a skewed field is easier to model.
+- requests[2].features[3]: Feature 4 runs FEAT_ONE_HOT on `credit_band`. Turns a category field into one 0/1 field per category, so a model or a sum can treat each category as its own yes/no.
+- requests[2].features[4]: Feature 5 runs FEAT_ONE_HOT on `home_ownership`. Turns a category field into one 0/1 field per category, so a model or a sum can treat each category as its own yes/no.
 - requests[2].features[5]: Feature 6 runs FEAT_FREQUENCY_ENCODE on `purpose`. Replaces each category with the share of records that carry it, one number that says how common the category is.
 - requests[2].features[6]: Feature 7 runs FEAT_TARGET_ENCODE on `purpose`. Replaces each category with the average outcome of the records in that category, optionally pulled toward the overall average.
 - requests[2].attributes[0]: Attribute 1 runs ATTR_FORMULA. Adds a number to every row computed from the row's own fields with an expression, such as price * qty.

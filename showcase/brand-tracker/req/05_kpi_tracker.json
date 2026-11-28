@@ -144,5 +144,12 @@
   "multiplicity": {
     "method": "holm",
     "family": "request"
-  }
+  },
+  "labels": [
+    {
+      "field": "wave",
+      "table": "wave_names",
+      "mode": "replace"
+    }
+  ]
 }

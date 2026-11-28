@@ -25,7 +25,14 @@
           "label": "share"
         },
         "normalize": "column"
-      }
+      },
+      "labels": [
+        {
+          "field": "wave",
+          "table": "wave_names",
+          "mode": "replace"
+        }
+      ]
     },
     {
       "label": "age_total_unweighted",
@@ -88,7 +95,14 @@
           "label": "share"
         },
         "normalize": "column"
-      }
+      },
+      "labels": [
+        {
+          "field": "region",
+          "table": "region_names",
+          "mode": "replace"
+        }
+      ]
     },
     {
       "label": "age_by_wave_weighted",
@@ -119,7 +133,14 @@
           "label": "share"
         },
         "normalize": "column"
-      }
+      },
+      "labels": [
+        {
+          "field": "wave",
+          "table": "wave_names",
+          "mode": "replace"
+        }
+      ]
     },
     {
       "label": "age_total_weighted",
@@ -194,7 +215,14 @@
           "label": "share"
         },
         "normalize": "column"
-      }
+      },
+      "labels": [
+        {
+          "field": "region",
+          "table": "region_names",
+          "mode": "replace"
+        }
+      ]
     },
     {
       "label": "weight_profile",
@@ -235,6 +263,13 @@
           "type": "AGG_COUNT",
           "field": "resp_id",
           "label": "weighted_base"
+        }
+      ],
+      "labels": [
+        {
+          "field": "wave",
+          "table": "wave_names",
+          "mode": "replace"
         }
       ]
     }

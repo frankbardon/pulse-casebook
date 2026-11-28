@@ -54,6 +54,13 @@
             "method": "holm"
           }
         }
+      ],
+      "labels": [
+        {
+          "field": "wave",
+          "table": "wave_names",
+          "mode": "replace"
+        }
       ]
     },
     {
@@ -92,6 +99,13 @@
           "type": "AGG_AVERAGE",
           "field": "consider",
           "label": "consider"
+        }
+      ],
+      "labels": [
+        {
+          "field": "wave",
+          "table": "wave_names",
+          "mode": "replace"
         }
       ]
     },
@@ -139,6 +153,13 @@
           "field": "consider",
           "label": "consider"
         }
+      ],
+      "labels": [
+        {
+          "field": "wave",
+          "table": "wave_names",
+          "mode": "replace"
+        }
       ]
     },
     {
@@ -171,6 +192,13 @@
           "type": "AGG_SET_FREQUENCY",
           "field": "attributes",
           "label": "weighted_mentions"
+        }
+      ],
+      "labels": [
+        {
+          "field": "wave",
+          "table": "wave_names",
+          "mode": "replace"
         }
       ]
     }

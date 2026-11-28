@@ -135,8 +135,11 @@ This is a Compose batch of nine slots. Eight are crosstabs of `AGG_COUNT` with `
  "crosstab": {"rows": [{"type": "GROUP_CATEGORY", "field": "age_band"}],
               "columns": [{"type": "GROUP_CATEGORY", "field": "wave"}],
               "cell": {"type": "AGG_COUNT", "field": "resp_id", "label": "share"},
-              "normalize": "column"}}
+              "normalize": "column"},
+ "labels": [{"field": "wave", "table": "wave_names", "mode": "replace"}]}
 ```
+
+Each slot binds the label table of the field it groups by (`wave_names` on the by-wave slots, `region_names` on the region slots), so the crosstab axis keys arrive as "2025 Q1" and "Northeast" rather than codes.
 
 **Age share by wave, unweighted → weighted** (census 29% / 33% / 38%):
 
@@ -202,8 +205,11 @@ Two Compose slots, identical except for the weight. Each is a crosstab with wave
  "crosstab": {"rows": [{"type": "GROUP_CATEGORY", "field": "wave"}],
               "cell": {"type": "AGG_AVERAGE", "field": "aware_unaided", "label": "unaided"}},
  "overlays": [{"name": "wave_vs_wave", "kind": "OVERLAY_PAIRWISE_PROP_Z", "scope": "row",
-               "params": {"p_source": "cell_value"}}]}
+               "params": {"p_source": "cell_value"}}],
+ "labels": [{"field": "wave", "table": "wave_names", "mode": "replace"}]}
 ```
+
+The `labels` binding reaches the crosstab's row keys and the overlay's pair keys alike, so each pair is named by quarter.
 
 <!-- BEGIN generated:pairs (tables.sh) -->
 | Wave pair | Unweighted p | Weighted p |
@@ -278,7 +284,8 @@ The bases come from the data rather than from filters. Consideration is null for
    {"name": "nps_change", "kind": "OVERLAY_DELTA_VS_PRIOR", "scope": "group", "params": {"field": "nps"}},
    {"name": "nps_test", "kind": "OVERLAY_Z_VS_PRIOR", "scope": "group", "params": {"field": "nps_moments"}},
    "... the same pair for aided, unaided and intent_t2b ..."],
- "multiplicity": {"method": "holm", "family": "request"}}
+ "multiplicity": {"method": "holm", "family": "request"},
+ "labels": [{"field": "wave", "table": "wave_names", "mode": "replace"}]}
 ```
 
 All figures are weighted.
@@ -461,8 +468,11 @@ A four-slot Compose:
  "filterers": [{"type": "FILTER_SET_CONTAINS_ANY", "field": "attributes", "values": ["Eco-friendly"]}],
  "groups": [{"type": "GROUP_CATEGORY", "field": "wave"}],
  "aggregations": [{"type": "AGG_COUNT", "field": "resp_id", "label": "respondents", "weight": null},
-                  {"type": "AGG_AVERAGE", "field": "consider", "label": "consider"}]}
+                  {"type": "AGG_AVERAGE", "field": "consider", "label": "consider"}],
+ "labels": [{"field": "wave", "table": "wave_names", "mode": "replace"}]}
 ```
+
+Every slot binds `wave_names`, so the crosstab rows, the wave-pair keys and the grouped rows all name the quarter.
 
 <!-- BEGIN generated:eco (tables.sh) -->
 | Wave | Eco-friendly association | Consideration: ticked Eco-friendly | Consideration: did not tick it |
@@ -520,7 +530,7 @@ pulse api process    -r req/12_roundtrip_check.json --json
 | `ATTR_CODE_IN` (top-2-box), `ATTR_FORMULA` (NPS score, null-aware top-2-box), `ATTR_SET_HAS` | Steps 4–6, 9 |
 | `GROUP_SET_PER_ELEMENT`, `FILTER_SET_CONTAINS_ANY` / `_NONE`, `AGG_SET_FREQUENCY` | Steps 7–9 |
 | `AGG_AVERAGE`, `AGG_COUNT`, `AGG_WELFORD`, `AGG_MIN` / `AGG_MAX`, `AGG_CI_LOWER` / `AGG_CI_UPPER`; `FILTER_INCLUDE`, `FILTER_NULL` | throughout |
-| Label tables (`PULSE_LABEL_TABLES_DIR`, `labels` binding, `--labels ...:augment` on Excel, `--labels` as SPSS value labels) | Steps 2, 6–8, 10 |
+| Label tables (`PULSE_LABEL_TABLES_DIR`, `labels` binding on grouped rows, crosstab axes and pairwise pair keys, `--labels ...:augment` on Excel, `--labels` as SPSS value labels) | Steps 1–3, 5–10 |
 | `pulse export predict --labels`, `pulse export spss --sanitize-names --labels`, `pulse export excel`, `pulse import spss` | Step 10 |
 
 ## Files

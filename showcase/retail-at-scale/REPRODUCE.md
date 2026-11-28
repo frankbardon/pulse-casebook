@@ -13,11 +13,14 @@ step 6), and every other step peaks under 2 GB. No `GOMEMLIMIT` is needed;
 The showcase needs Pulse `v1.0.0-alpha.40` or later. Archive-wide lookups,
 section-opened archives and the `--shard-workers` / `--decode-workers` flags
 ship in `v1.0.0-alpha.22`, but before alpha.40 the retention chain does not fit
-16 GB without a memory limit.
+16 GB without a memory limit. `run-all.sh` also runs every predict and process
+under `--strict` and relies on exit statuses alone; until the next Pulse tag
+carries that, build the v1 release branch of the local checkout (verified with
+`v1.0.0-alpha.48-182-gfa7ed3451`):
 
 ```sh
 cd <casebook repo root>
-make pulse PULSE_REF=v1.0.0-alpha.40 && cp bin/pulse /tmp/pulse
+make pulse PULSE_REF=pre-v1 && cp bin/pulse /tmp/pulse
 ```
 
 There is no separate bench program. The worker-count comparisons the old
@@ -35,7 +38,11 @@ PULSE=/tmp/pulse ./run-all.sh            # WORKERS=4 by default; WORKERS=0 = one
 appends `name<TAB>seconds<TAB>peak_rss_mb` per command to `out/timings.tsv`, and
 writes one `identical` / `DIFFERENT` line per worker-count comparison to
 `out/byte_equal.tsv`. On macOS it measures with `/usr/bin/time -l`; on Linux it
-samples `VmHWM`.
+samples `VmHWM`. Every `api predict`, `api predict-compose` and `api process`
+runs with `--strict`, which turns any warning into an error (`compose`,
+`process-chain` and `lookup` have no such flag), and `set -e` stops the run at
+the first command that exits non-zero: a `--json` command exits 1 whenever its
+envelope carries an error, so the script never parses the JSON to find out.
 
 What the script does, step by step (all commands run in the scratch dir; `P` is
 `pulse --shard-workers $WORKERS --decode-workers $WORKERS`):
@@ -45,11 +52,11 @@ What the script does, step by step (all commands run in the scratch dir; `P` is
 | 0 | `pulse synth from-schema -s synth/orders-YYYY-MM.synth.json -o orders-YYYY-MM.pulse --seed YYYYMM` × 13 |
 | 1 | `pulse cohort inspect orders-2025-12.pulse --json` |
 | 2 | `pulse shard create orders.pulse -i orders-2025-01.pulse … -i orders-2025-12.pulse --json`; `pulse shard list orders.pulse`; `pulse shard verify orders.pulse --json`; `pulse cohort inspect orders.pulse --json`; then deletes January to November |
-| 3 | `pulse api predict -r req/01_year_kpis.json --json`; `P api process -r req/01_year_kpis.json --json`, again with `--shard-workers 1`; the same request on `orders-2025-12.pulse` with `--decode-workers 4`, `1` and `--no-project` |
-| 4 | `P api process -r req/02_monthly_trend.json --json`, again with `--shard-workers 1`, and `--stream` |
-| 5 | `pulse api predict-compose -r req/04_dashboard_compose.json --json`; `P api compose -r req/04_dashboard_compose.json --json` (serial and `--parallel 4`) |
+| 3 | `pulse api predict -r req/01_year_kpis.json --json --strict`; `P api process -r req/01_year_kpis.json --json --strict`, again with `--shard-workers 1`; the same request on `orders-2025-12.pulse` with `--decode-workers 4`, `1` and `--no-project` |
+| 4 | `P api process -r req/02_monthly_trend.json --json --strict`, again with `--shard-workers 1`, and `--stream --strict` |
+| 5 | `pulse api predict-compose -r req/04_dashboard_compose.json --json --strict`; `P api compose -r req/04_dashboard_compose.json --json` (serial and `--parallel 4`) |
 | 6 | `P api process-chain -r req/05_retention_chain.json --json --no-components`; same for `req/06_spend_distribution_chain.json` |
-| 7 | `pulse index build orders.pulse --key customer_id --json`; `pulse index list orders.pulse`; `pulse api lookup -r req/07_lookup_customer.json --json`; `P api process -r req/03_customer_scan.json --json --no-components` on the archive and on December |
+| 7 | `pulse index build orders.pulse --key customer_id --json`; `pulse index list orders.pulse`; `pulse api lookup -r req/07_lookup_customer.json --json`; `P api process -r req/03_customer_scan.json --json --no-components --strict` on the archive and on December |
 | 8 | `pulse cohort inspect orders-2026-01.pulse --json`; `pulse shard add orders.pulse orders-2026-01.pulse --json`; `shard list`, `cohort inspect`, `shard verify`; `pulse index verify orders.pulse --key customer_id --json`; the lookup again; KPIs at `--shard-workers 4` and `1` |
 
 To run a single step by hand, `cd` into the scratch dir and use the command from
@@ -59,7 +66,10 @@ that holds the cohorts.
 ## 3. Expected results
 
 Counts and sums are deterministic (spec + seed), and every 4-worker run returns
-byte-identical data to its 1-worker twin. Timings are indicative only: they were
+byte-identical data to its 1-worker twin. Every check below was re-run on the v1
+release branch build (`v1.0.0-alpha.48-182-gfa7ed3451`, 2026-11-28): every count
+and sum matched, and only the archive byte sizes moved (by about 1 KB and 5 KB)
+with the shard archive's own layout. Timings are indicative only: they were
 measured on an Apple M1 Max (10 cores, 32 GB, macOS) with every scan pinned to 4
 workers, while other jobs were running and the system was swapping.
 
@@ -67,7 +77,7 @@ workers, while other jobs were running and the system was swapping.
 |---|---|---|
 | Rows per month | `synth-orders-*.txt` | 3.40 M, 3.20 M, 3.60 M, 3.70 M, 3.80 M, 3.80 M, 3.90 M, 4.10 M, 3.70 M, 3.90 M, 4.80 M, 5.60 M; 2026-01: 3.60 M; 0 rejected |
 | December file size | `ls -l orders-2025-12.pulse` | 296,801,193 bytes |
-| Archive records | `02_inspect_archive.json` `.data.record_count` | 47,500,000 (12 shards); archive 2,517,517,247 bytes |
+| Archive records | `02_inspect_archive.json` `.data.record_count` | 47,500,000 (12 shards); archive 2,517,518,524 bytes |
 | `shard verify` | `02_shard_verify.json` | `verified: true`, `error_n: 0`, `warning_n: 0` |
 | Predict | `03_predict_kpis.json` | `valid: true`, `streamable: true`, `record_count: 47500000` |
 | Year KPIs | `03_year_kpis.json` `.data.data[0]` | lines 47,500,000; revenue 2,009,100,128.8; units 89,324,817; avg_line_value 42.2968; return_rate 0.044969 |
@@ -79,7 +89,7 @@ workers, while other jobs were running and the system was swapping.
 | Archive index | `07_index_archive.json` | `indexed_records` 47,500,000; 12 `shard_index_paths` |
 | Lookup 4242 | `07_lookup_archive.json` `.data.rows` | 212 rows (the sum of `07_customer_scan_archive.json` `lines`); after step 8 (`08_lookup_archive.json`): 231 |
 | Customer scan | `07_customer_scan_archive.json` | 202501: 20 lines, 12 orders, spend 837.7; 202512: 21 lines, 15 orders, spend 1,109.91 |
-| After append | `08_kpis_13_months.json` | lines 51,100,000; revenue 2,155,846,607.88; units 96,086,095; archive 2,708,318,572 bytes |
+| After append | `08_kpis_13_months.json` | lines 51,100,000; revenue 2,155,846,607.88; units 96,086,095; archive 2,708,323,363 bytes |
 | Index after append | `08_index_verify.json` | `fresh: true` |
 | Worker comparisons | `byte_equal.tsv` | five lines, all `identical` |
 

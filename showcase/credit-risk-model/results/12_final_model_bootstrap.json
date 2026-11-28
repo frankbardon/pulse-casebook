@@ -88,6 +88,8 @@
         "deviance": 27620.481016360427,
         "null_deviance": 31261.25817775386,
         "pseudo_r2": 0.11646291203929482,
+        "two_log_lik": -27620.481016360427,
+        "aic": 27644.481016360427,
         "n_obs": 42000,
         "converged_iters": 6,
         "selected_features": [
@@ -188,6 +190,8 @@
         "deviance": 27620.481016360427,
         "null_deviance": 31261.25817775386,
         "pseudo_r2": 0.11646291203929482,
+        "two_log_lik": -27620.481016360427,
+        "aic": 27644.481016360427,
         "n_obs": 42000,
         "converged_iters": 6,
         "selected_features": [
@@ -287,6 +291,8 @@
         "deviance": 27620.481016360427,
         "null_deviance": 31261.25817775386,
         "pseudo_r2": 0.11646291203929482,
+        "two_log_lik": -27620.481016360427,
+        "aic": 27644.481016360427,
         "n_obs": 42000,
         "converged_iters": 6,
         "selected_features": [

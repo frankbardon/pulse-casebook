@@ -83,6 +83,8 @@
         "deviance": 27764.625074407384,
         "null_deviance": 31261.25817775386,
         "pseudo_r2": 0.11185196332995806,
+        "two_log_lik": -27764.625074407384,
+        "aic": 27786.625074407384,
         "n_obs": 42000,
         "converged_iters": 7,
         "selected_features": [

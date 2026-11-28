@@ -1114,7 +1114,33 @@
             "cum_lift"
           ],
           "attributes": []
-        }
+        },
+        "sizes": [
+          {
+            "section": "label",
+            "full_bytes": 18,
+            "shaped_bytes": 18,
+            "basis": "exact"
+          },
+          {
+            "section": "data",
+            "full_bytes": 3130,
+            "shaped_bytes": 3130,
+            "basis": "upper_bound"
+          },
+          {
+            "section": "metadata",
+            "full_bytes": 116,
+            "shaped_bytes": 116,
+            "basis": "heuristic"
+          },
+          {
+            "section": "components",
+            "full_bytes": 9554,
+            "shaped_bytes": 9554,
+            "basis": "heuristic"
+          }
+        ]
       },
       {
         "request": 1,
@@ -1136,7 +1162,33 @@
             "cum_lift"
           ],
           "attributes": []
-        }
+        },
+        "sizes": [
+          {
+            "section": "label",
+            "full_bytes": 24,
+            "shaped_bytes": 24,
+            "basis": "exact"
+          },
+          {
+            "section": "data",
+            "full_bytes": 3130,
+            "shaped_bytes": 3130,
+            "basis": "upper_bound"
+          },
+          {
+            "section": "metadata",
+            "full_bytes": 116,
+            "shaped_bytes": 116,
+            "basis": "heuristic"
+          },
+          {
+            "section": "components",
+            "full_bytes": 9554,
+            "shaped_bytes": 9554,
+            "basis": "heuristic"
+          }
+        ]
       },
       {
         "request": 2,
@@ -1160,7 +1212,39 @@
           "uncorrected": 4,
           "basis": "exact",
           "threshold": 10
-        }
+        },
+        "sizes": [
+          {
+            "section": "label",
+            "full_bytes": 37,
+            "shaped_bytes": 37,
+            "basis": "exact"
+          },
+          {
+            "section": "data",
+            "full_bytes": 310,
+            "shaped_bytes": 310,
+            "basis": "exact"
+          },
+          {
+            "section": "metadata",
+            "full_bytes": 116,
+            "shaped_bytes": 116,
+            "basis": "heuristic"
+          },
+          {
+            "section": "tests",
+            "full_bytes": 1179,
+            "shaped_bytes": 1179,
+            "basis": "heuristic"
+          },
+          {
+            "section": "components",
+            "full_bytes": 1271,
+            "shaped_bytes": 1271,
+            "basis": "heuristic"
+          }
+        ]
       }
     ],
     "fits": [

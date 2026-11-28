@@ -12,8 +12,9 @@ has the commands and the expected values.
 
 > **Pulse version.** The spec keeps its working columns out of the file with `"output": false` helper
 > fields and lets rule-determined categoricals omit their sampler. Both arrive in Pulse
-> v1.0.0-alpha.35 (the synth-realism work, roadmap U52). The casebook `Makefile` pins alpha.35 (see
-> [`REPRODUCE.md`](REPRODUCE.md)).
+> v1.0.0-alpha.35 (the synth-realism work, roadmap U52). `run_all.sh` also runs every predict and
+> process under `--strict` and relies on exit statuses alone; until the next Pulse tag carries that,
+> build the v1 release branch with `make pulse PULSE_REF=pre-v1` (see [`REPRODUCE.md`](REPRODUCE.md)).
 
 ## The business question
 

@@ -10,7 +10,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 check=0; [[ "${1:-}" == "--check" ]] && check=1
 
-# Shared jq helpers: number formatting and the label tables.
+# Shared jq helpers: number formatting, and the label tables for the rake report. Every request
+# binds its label tables ("labels"), so crosstab axis keys, pairwise pair keys and grouped rows
+# already carry the names; only `pulse rake` reports raw codes, which rake_code maps here.
 LIB='
 def fixed(d): (. * pow(10; d) | round) as $i | ($i | fabs) as $a | (pow(10; d)) as $s
   | (if $i < 0 then "−" else "" end) + (($a / $s) | floor | tostring)
@@ -22,13 +24,10 @@ def pts: (. * 100) as $v | (if $v > 0 then "+" else "" end) + ($v | fixed(1)) + 
 def signed(d): (if . > 0 then "+" else "" end) + fixed(d);
 def pval: if . == null then "–" elif . < 0.001 then "< 0.001" else fixed(3) end;
 def peq: if . < 0.001 then "p < 0.001" else "p = " + fixed(3) end;
-def wave: $waves[.] // .;
-def region: $regions[.] // .;
-def col: $regions[.] // .;
+def rake_code: $waves[.] // $regions[.] // .;
 '
 LABELS=(--argjson waves "$(jq '.rows' labels/wave_names.json)"
-        --argjson regions "$(jq '.rows' labels/region_names.json)"
-        --argjson ages "$(jq '.rows' labels/age_names.json)")
+        --argjson regions "$(jq '.rows' labels/region_names.json)")
 q() { jq -r "${LABELS[@]}" "$LIB $1" "${@:2}"; }
 
 gen_rake() {  # Step 0: the rake efficiency report, per wave and overall
@@ -36,7 +35,7 @@ gen_rake() {  # Step 0: the rake efficiency report, per wave and overall
   "| Wave | Respondents | Sweeps | Min weight | Max weight | Kish n_eff | Design effect | Efficiency |",
   "|---|---|---|---|---|---|---|---|",
   (.data.groups | sort_by(.value)[] |
-    "| \(.value | wave) | \(.efficiency.n | int) | \(.iterations) | \(.efficiency.weight_min | fixed(2)) | \(.efficiency.weight_max | fixed(2)) | \(.efficiency.n_eff | int) | \(.efficiency.deff_kish | fixed(2)) | \(.efficiency.efficiency_pct | round)% |"),
+    "| \(.value | rake_code) | \(.efficiency.n | int) | \(.iterations) | \(.efficiency.weight_min | fixed(2)) | \(.efficiency.weight_max | fixed(2)) | \(.efficiency.n_eff | int) | \(.efficiency.deff_kish | fixed(2)) | \(.efficiency.efficiency_pct | round)% |"),
   (.data.efficiency | "| All waves | \(.n | int) | – | \(.weight_min | fixed(2)) | \(.weight_max | fixed(2)) | \(.n_eff | int) | \(.deff_kish | fixed(2)) | \(.efficiency_pct | round)% |")
   ' out/00_rake.json
 }
@@ -48,7 +47,7 @@ gen_rake_fit() {  # Step 0: sample share before raking vs the share each wave re
   "|---|---|---|---|---|---|",
   (.data.margins[] as $m | ($m.categories | sort_by(.values[0]))[] as $c |
     ([.data.groups[].margins[] | select(.fields == $m.fields) | .categories[] | select(.values == $c.values)]) as $g |
-    "| \($m.fields[0]) | \($c.values[0] | col) | \($c.target | pct) | \($c.observed | pct) | \($g | map(.observed) | share_range) | \($g | map(.achieved) | share_range) |")
+    "| \($m.fields[0]) | \($c.values[0] | rake_code) | \($c.target | pct) | \($c.observed | pct) | \($g | map(.observed) | share_range) | \($g | map(.achieved) | share_range) |")
   ' out/00_rake.json
 }
 
@@ -57,7 +56,7 @@ gen_age() {  # Step 1: age share by wave, unweighted -> weighted
   .data.responses as $r |
   ($r[0].crosstab.matrix) as $u | ($r[4].crosstab.matrix) as $w |
   ($r[1].crosstab.matrix) as $ut | ($r[5].crosstab.matrix) as $wt |
-  "| Age | " + ([$u.column_keys[][0] | wave] | join(" | ")) + " | All waves |",
+  "| Age | " + ([$u.column_keys[][0]] | join(" | ")) + " | All waves |",
   "|---|" + ([$u.column_keys[] | "---|"] | join("")) + "---|",
   ($u.row_keys | to_entries[] | .key as $i |
     "| \(.value[0]) | " + ([range($u.column_keys | length) as $j | "\($u.cells[$i][$j].value | pct) → \($w.cells[$i][$j].value | pct)"] | join(" | "))
@@ -73,7 +72,7 @@ gen_mix() {  # Step 1: gender and region, all waves
   ([[2, 6, "gender"], [3, 7, "region"]][] as [$a, $b, $name] |
     $r[$a].crosstab.matrix as $u | $r[$b].crosstab.matrix as $w |
     $u.row_keys | to_entries[] |
-    "| \($name) | \(.value[0] | col) | \($u.cells[.key][0].value | pct) | \($w.cells[.key][0].value | pct) |")
+    "| \($name) | \(.value[0]) | \($u.cells[.key][0].value | pct) | \($w.cells[.key][0].value | pct) |")
   ' out/01_sample_vs_census.json
 }
 
@@ -96,7 +95,7 @@ gen_pairs() {  # Step 3
   "|---|---|---|",
   ($u.row_keys | to_entries[] | .key as $i | .value as [$a, $b] |
     ($keys | index($a)) as $ia | ($keys | index($b)) as $ib |
-    "| \($a | wave) vs \($b | wave) | \($u.cells[$i][0].value | pval) (\($uc.cells[$ia][0].value | pct) → \($uc.cells[$ib][0].value | pct)) | \($w.cells[$i][0].value | pval) (\($wc.cells[$ia][0].value | pct) → \($wc.cells[$ib][0].value | pct)) |")
+    "| \($a) vs \($b) | \($u.cells[$i][0].value | pval) (\($uc.cells[$ia][0].value | pct) → \($uc.cells[$ib][0].value | pct)) | \($w.cells[$i][0].value | pval) (\($wc.cells[$ia][0].value | pct) → \($wc.cells[$ib][0].value | pct)) |")
   ' out/03_unaided_phantom_gain.json
 }
 
@@ -119,7 +118,7 @@ gen_tracker() {  # Step 5: one Process, vs-prior tests, Holm across the request
   [["Aided awareness", "aided", false], ["Unaided awareness", "unaided", false], ["Consideration", "consider", false],
    ["Intent top-2-box", "intent_t2b", false], ["NPS", "nps", true]] as $kpis |
   ($d.data | map(.wave)) as $waves_k |
-  "| KPI | " + ([$waves_k[] | wave] | join(" | ")) + " | " + ([range(1; $waves_k | length) as $i | "\($waves_k[$i-1] | wave | sub("2025 "; ""))→\($waves_k[$i] | wave | sub("2025 "; ""))"] | join(" | ")) + " |",
+  "| KPI | " + ($waves_k | join(" | ")) + " | " + ([range(1; $waves_k | length) as $i | "\($waves_k[$i-1] | sub("2025 "; ""))→\($waves_k[$i] | sub("2025 "; ""))"] | join(" | ")) + " |",
   "|---|" + ([$waves_k[] | "---|"] | join("")) + ([range(1; $waves_k | length) | "---|"] | join("")),
   ($kpis[] as [$name, $k, $isnps] |
     (ov($k + "_change")) as $chg | (ov($k + "_test")) as $tst |
@@ -223,11 +222,11 @@ gen_eco() {  # Step 9
   "| Wave | Eco-friendly association | Consideration: ticked Eco-friendly | Consideration: did not tick it |",
   "|---|---|---|---|",
   ([range($r[1].data | length)] | .[] as $i |
-    "| \($r[1].data[$i].wave | wave) | \($c.cells[$i][0].value | pct) | \($r[1].data[$i].consider | pct) (n = \($r[1].data[$i].respondents | int)) | \($r[2].data[$i].consider | pct) (n = \($r[2].data[$i].respondents | int)) |"),
+    "| \($r[1].data[$i].wave) | \($c.cells[$i][0].value | pct) | \($r[1].data[$i].consider | pct) (n = \($r[1].data[$i].respondents | int)) | \($r[2].data[$i].consider | pct) (n = \($r[2].data[$i].respondents | int)) |"),
   "",
   "Wave-pair tests on the association (Holm within the layer): " +
   ([$p.matrix.row_keys | to_entries[] | .key as $i | .value as [$a, $b] |
-    "\($a | wave | sub("2025 "; "")) vs \($b | wave | sub("2025 "; "")) \($p.matrix.cells[$i][0].value | peq) (Holm \($p.p_adjusted.cells[$i][0].value | pval))"] | join("; ")) + "."
+    "\($a | sub("2025 "; "")) vs \($b | sub("2025 "; "")) \($p.matrix.cells[$i][0].value | peq) (Holm \($p.p_adjusted.cells[$i][0].value | pval))"] | join("; ")) + "."
   ' out/10_eco_driver.json
 }
 

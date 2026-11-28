@@ -16,7 +16,9 @@ swap already in use, so treat timings as ±20 %. The step 6 chain figures were
 re-measured in a 16 GiB, 4-CPU Linux container with the pre-release build of
 Pulse `v1.0.0-alpha.40`, the first release in which the retention chain fits 16 GB without
 a memory limit; every other figure is from the alpha.22 run. Counts and sums
-are deterministic.
+are deterministic, and were re-checked with every predict and process under
+`--strict` on the v1 release branch (`make pulse PULSE_REF=pre-v1`, see
+[REPRODUCE.md](REPRODUCE.md)).
 
 ## The business questions
 

@@ -1,14 +1,14 @@
 # Reproducing the brand-tracker example
 
-Everything runs through the `pulse` CLI. `jq` is used only to read figures out of the JSON responses (`run.sh` prints error counts, `verify.sh` compares figures and `tables.sh` writes the tables in `README.md`).
+Everything runs through the `pulse` CLI. `jq` is used only to read figures out of the JSON responses (`verify.sh` compares figures and `tables.sh` writes the tables in `README.md`). `run.sh` itself checks nothing in the JSON: it runs every leaf that takes `--strict` under it and stops on the first non-zero exit status, because a `--json` command exits 1 whenever its envelope carries an error.
 
-The example needs a Pulse build with `pulse rake`, Compose banners with significance letters, the `*_VS_PRIOR` overlays and SPSS value labels. They ship in `v1.0.0-alpha.16`; build that tag (or any later `main`) from the local checkout: `make pulse PULSE_REF=v1.0.0-alpha.16`.
+The example needs a Pulse build with `pulse rake`, Compose banners with significance letters, the `*_VS_PRIOR` overlays and SPSS value labels. It also needs `--strict` on every predict and process and label bindings that reach crosstab axis keys and pairwise pair keys (steps 1, 3 and 9 read their quarter and region names from the response, not from a lookup in `tables.sh`). Until the next Pulse tag carries them, build the v1 release branch of the local checkout: `make pulse PULSE_REF=pre-v1` (this page was verified with `v1.0.0-alpha.48-182-gfa7ed3451`).
 
 ## From a fresh checkout
 
 ```sh
 # 1. Build the CLI
-make pulse && cp bin/pulse /tmp/pulse     # builds Pulse from the local checkout (root Makefile)
+make pulse PULSE_REF=pre-v1 && cp bin/pulse /tmp/pulse     # builds Pulse from the local checkout (root Makefile)
 
 # 2. Copy the example somewhere disposable (it writes the cohorts, out/ and deliver/)
 rm -rf /tmp/brand-tracker && cp -r showcase/brand-tracker /tmp/brand-tracker
@@ -28,24 +28,24 @@ PULSE=/tmp/pulse ./run.sh
 |---|---|---|
 | 0 | `pulse synth from-schema -s spec/brand_tracker.synth.json -o brand_tracker_sample.pulse --seed 2025 --json` | `out/00_synth.json`, `brand_tracker_sample.pulse` |
 | 0 | `pulse rake brand_tracker_sample.pulse -o brand_tracker.pulse --margins spec/census_targets.json --by wave --weight-field weight --json`, then `pulse cohort inspect brand_tracker.pulse --json` | `out/00_rake.json`, `out/00_inspect.json`, `brand_tracker.pulse` |
-| 1–9 | For each `req/01…10_*.json`: `pulse api predict` (single request) or `pulse api predict-compose` (a file with `"requests"`, including the banners), then `pulse api process` or `pulse api compose` with `--json` | `out/<name>.predict.json`, `out/<name>.json` |
-| 10 | `pulse export predict --format spss --sanitize-names` and `pulse export spss --sanitize-names`, both with `--labels wave=wave_names --labels age_band=age_names --labels gender=gender_names --labels region=region_names`; `pulse export excel --labels wave=wave_names:augment --labels region=region_names:augment`, `pulse import spss`, `pulse cohort inspect` | `out/11_*.json`, `deliver/brand_tracker_2025.sav`, `deliver/brand_tracker_2025.xlsx`, `deliver/roundtrip.pulse` (+ `.spss.json` sidecar) |
-| 10 (check) | `pulse api process -r req/12_roundtrip_check.json --json` (the Step 2 request pointed at the re-imported `.sav`) | `out/12_roundtrip_check.json` |
+| 1–9 | For each `req/01…10_*.json`: `pulse api predict` (single request) or `pulse api predict-compose` (a file with `"requests"`, including the banners), then `pulse api process` or `pulse api compose`, all with `--json` and, except `compose` (which has no such flag), `--strict` | `out/<name>.predict.json`, `out/<name>.json` |
+| 10 | `pulse export predict --format spss --sanitize-names` and `pulse export spss --sanitize-names --strict`, both with `--labels wave=wave_names --labels age_band=age_names --labels gender=gender_names --labels region=region_names`; `pulse export excel --labels wave=wave_names:augment --labels region=region_names:augment`, `pulse import spss --strict`, `pulse cohort inspect` | `out/11_*.json`, `deliver/brand_tracker_2025.sav`, `deliver/brand_tracker_2025.xlsx`, `deliver/roundtrip.pulse` (+ `.spss.json` sidecar) |
+| 10 (check) | `pulse api predict` and `pulse api process -r req/12_roundtrip_check.json --json --strict` (the Step 2 request pointed at the re-imported `.sav`) | `out/12_roundtrip_check.json` |
 
-`run.sh` exports `PULSE_LABEL_TABLES_DIR=./labels`. Steps 2, 6, 7, 8 and 10 need it, because they bind the label tables.
+`run.sh` exports `PULSE_LABEL_TABLES_DIR=./labels`. Steps 1–3, 5–9 and 10 need it, because they bind the label tables.
 
 To run one step by hand from the example directory:
 
 ```sh
 export PULSE_LABEL_TABLES_DIR=./labels
-/tmp/pulse api process -r req/05_kpi_tracker.json --json
+/tmp/pulse api process -r req/05_kpi_tracker.json --json --strict
 /tmp/pulse api compose -r req/06_q4_banner.json --json
 ```
 
 The expected end state:
 
 - The rake converges in every wave with no warnings.
-- Every response has `"errors": []` and `"warnings": []`.
+- `run.sh` runs to the end (`== 12_roundtrip_check: ok`): every command exits 0, so every response has `"errors": []`, and under `--strict` no predict or process carries a warning either.
 - Every predict says `"valid": true` with no errors or warnings, the round-trip predict on the re-imported `.sav` included.
 - The SPSS export and its export predict report the same two expected warnings: `PULSE_SPSS_SIDECAR_ABSENT` and `PULSE_SPSS_NAME_SANITIZED`.
 

@@ -23,8 +23,10 @@ half its source strength.
 > `disclosure` sections. The casebook's `Makefile` pins alpha.35 (see [REPRODUCE.md](REPRODUCE.md)).
 >
 > **Cohort union.** The twin-vs-source comparisons below are single `union` requests (roadmap U76),
-> which need Pulse `v1.0.0-alpha.46` or later (`capability:union`). The responses in `out/` were
-> recorded on alpha.46.
+> which need Pulse `v1.0.0-alpha.46` or later (`capability:union`). `run.sh` also runs every process
+> under `--strict` and relies on exit statuses alone; until the next Pulse tag carries that,
+> build the v1 release branch (`make pulse PULSE_REF=pre-v1`, see [REPRODUCE.md](REPRODUCE.md)). The
+> responses in `out/` were recorded on `v1.0.0-alpha.48-182-gfa7ed3451`.
 
 ---
 

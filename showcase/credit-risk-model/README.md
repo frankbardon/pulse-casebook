@@ -2,7 +2,7 @@
 
 **Audience:** risk-analytics lead. **Everything below was computed by Pulse** (`pulse api predict`, `pulse api process`, `pulse api compose`, `pulse explain`, `pulse synth`). Every figure is copied from a response in [`results/`](results/); the request that produced it is in [`req/`](req/).
 
-> **Pulse version.** The cohort spec uses rule draws (`bernoulli()`, `uniform()`) and `"output": false` helper fields, which arrive in Pulse v1.0.0-alpha.35 (the synth-realism work, roadmap U52). The casebook `Makefile` pins alpha.35 (see [REPRODUCE.md](REPRODUCE.md)).
+> **Pulse version.** The cohort spec uses rule draws (`bernoulli()`, `uniform()`) and `"output": false` helper fields, which arrive in Pulse v1.0.0-alpha.35 (the synth-realism work, roadmap U52). `run.sh` also runs every predict and process under `--strict` and relies on exit statuses alone; until the next Pulse tag carries that, build the v1 release branch with `make pulse PULSE_REF=pre-v1` (see [REPRODUCE.md](REPRODUCE.md)).
 
 ## The business question
 
@@ -254,16 +254,16 @@ The obvious way to use a 40-level `purpose` in a logistic model is to replace ea
                  "predictors": ["purpose_te", "fico_score", "dti"], "family": "binomial", "link": "logit"}]
 ```
 
-`pulse api predict -r req/07_target_encode_predict.json --json` reads only the cohort header and schema, never a record, and returns:
+`pulse api predict -r req/07_target_encode_predict.json --json` reads only the cohort header and schema, never a record, and warns. `run.sh` runs it with `--strict`, which turns the warning into an error (`valid: false`, exit 1):
 
 ```json
-"warnings": [{
+"errors": [{
   "code": "PULSE_FEAT_TARGET_LEAKAGE_RISK",
   "message": "FEAT_TARGET_ENCODE without params.fit_on averages every record's outcome, the record's own and validation/test records' included; a preceding FEAT_TRAIN_TEST_SPLIT does not change that — set params.fit_on to the training rows (e.g. \"split == 0\"), optionally with folds for out-of-fold training values",
   "details": {"feature": "FEAT_TARGET_ENCODE", "feature_index": 1}}]
 ```
 
-With `--strict` the same request is refused (`valid: false`). Filtering to `split == 0` does **not** make the encoding safe. Features run before filters, so every holdout loan's outcome is already inside the purpose means the model trains on. Any holdout evaluation of such a model is contaminated. (The request does run; the fitted `purpose_te` coefficient is 8.81 with pseudo-R² 0.087, but it is not used further.) The warning names the fix, which step 10 applies.
+Run under `--strict` too, `pulse api process` refuses the request with the same error and fits nothing, so the leaky encoding never reaches a model; without `--strict` it would run and only warn. Filtering to `split == 0` does **not** make the encoding safe. Features run before filters, so every holdout loan's outcome is already inside the purpose means the model trains on. Any holdout evaluation of such a model is contaminated. The error names the fix, which step 10 applies.
 
 ### Step 8 — Post-outcome fields make the model look far better than it is ([`req/08_leaky_vs_clean_fit.json`](req/08_leaky_vs_clean_fit.json))
 

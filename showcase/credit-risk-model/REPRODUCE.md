@@ -5,10 +5,10 @@ Everything runs through the `pulse` CLI. The cohort is regenerated from its synt
 ## 1. Build Pulse
 
 ```sh
-# Needs a Pulse build that includes the synth-realism work (pulse roadmap U52): the cohort spec draws the
-# outcome with `bernoulli()` / `uniform()` inside rules and keeps its true-PD helper out of the file with
-# `"output": false`. That is v1.0.0-alpha.35, which the casebook Makefile pins; from the casebook repo root:
-make pulse && cp bin/pulse /tmp/pulse
+# Needs a Pulse build that includes the synth-realism work (pulse roadmap U52) and `--strict` on every
+# predict and process. Until the next Pulse tag carries both, build the v1 release branch of the local
+# checkout; from the casebook repo root (verified with v1.0.0-alpha.48-182-gfa7ed3451):
+make pulse PULSE_REF=pre-v1 && cp bin/pulse /tmp/pulse
 ```
 
 ## 2. Copy the example to a scratch location
@@ -24,19 +24,20 @@ cd /tmp/credit-risk
 PULSE=/tmp/pulse ./run.sh
 ```
 
-`run.sh` does the following, in order, and stops at the first command that fails (every `--json` command exits non-zero when its envelope carries `errors`):
+`run.sh` does the following, in order, and stops at the first command that fails (every `--json` command exits non-zero when its envelope carries `errors`, so the script checks exit statuses, never the JSON). Every predict and process runs under `--strict`, which turns any warning into an error; step 7 is the one request that must be refused, and `run.sh` checks that it exits 1 with `PULSE_FEAT_TARGET_LEAKAGE_RISK`:
 
 ```sh
 pulse synth from-schema --spec data/loans.synth.json --output loans.pulse --seed 20240630
 pulse cohort inspect loans.pulse                                       # -> results/00_inspect.txt
-pulse api predict --request req/07_target_encode_predict.json --json   # -> results/07_target_encode_predict.predict.json
-pulse api predict --request req/10_purpose_te_train_only.json --json   # -> results/10_purpose_te_train_only.predict.json
-pulse api process --request req/<NN>.json --json                       # -> results/<NN>.json, for each of:
+pulse api predict --request req/07_target_encode_predict.json --json --strict   # refused, exit 1 -> results/07_target_encode_predict.predict.json
+pulse api process --request req/07_target_encode_predict.json --json --strict   # refused, exit 1 -> results/07_target_encode_predict.json
+pulse api predict --request req/10_purpose_te_train_only.json --json --strict   # -> results/10_purpose_te_train_only.predict.json
+pulse api process --request req/<NN>.json --json --strict                       # -> results/<NN>.json, for each of:
     01_profile 02a_emp_length_missing 02b_emp_length_present 03_rate_by_band 04_rate_by_purpose
-    05_leak_check 06_features_split 06b_dti_buckets 07_target_encode_predict
+    05_leak_check 06_features_split 06b_dti_buckets
     08_leaky_vs_clean_fit 08b_in_sample_fitted_ks 08c_side_notes 09_stepwise_bic
     10_purpose_te_train_only 11_stepwise_bic_with_safe_te 12_final_model_bootstrap
-pulse api predict-compose --request req/13_holdout_validation.compose.json --json  # -> results/13_holdout_validation.predict.json
+pulse api predict-compose --request req/13_holdout_validation.compose.json --json --strict  # -> results/13_holdout_validation.predict.json
 pulse api compose         --request req/13_holdout_validation.compose.json --json  # -> results/13_holdout_validation.json
 pulse explain --root composed --request req/13_holdout_validation.compose.json     # -> results/15_explain_request.txt
 pulse explain --root composed --request req/13_holdout_validation.compose.json \
@@ -59,7 +60,7 @@ The committed `results/` directory holds the responses from the reference run. A
 | Step | Response file → path | Expected |
 |---|---|---|
 | synth | stdout | `Generated 60000 rows -> loans.pulse (rejected 5316)`; `loans.pulse` SHA-256 `70be6c850db76768eb5bbe367953908e3c23f5262efd2947378ca9d0e822d960`; `results/00_inspect.txt` lists 20 fields, none of them simulation-only |
-| all | every `results/*.json` | `errors: []`; `warnings: []` everywhere except step 7's leakage warning |
+| all | every `results/*.json` | `errors: []` and `warnings: []` everywhere except step 7 |
 | 1 | `01_profile.json` → `data.data[0]` | `applications` 60000, `defaults` 7359, `default_rate` 0.12265, `total_principal_usd` `"724849873.00"`, `mean_principal_usd` `"12080.8312"`, `median_fico` 695, `null_emp_length` 3693, `null_revol_util` 1810 |
 | 1 | `01_profile.json` → `components` `mean_dti_pct.operator.sum` | 1082157.02 |
 | 2 | `02a` / `02b` → `default_rate` | 0.18711075… (3693 rows) / 0.11842222… (56307 rows) |
@@ -67,7 +68,7 @@ The committed `results/` directory holds the responses from the reference run. A
 | 5 | `05_leak_check.json` | defaulted: `mean_fico_at_month_12` 606.87…, `collections_rate` 0.857861…; performing: 704.22…, 0.008947… |
 | 6 | `06_features_split.json` | split 0: 42000 loans, rate 0.122642…, `"508475160.00"`; split 1: 18000, 0.122666…, `"216374713.00"` |
 | 6b | `06b_dti_buckets.json` | `under 10%` 9499 / 0.083271…, `10-20%` 26488, `20-30%` 19969, `30% and over` 4044 / 0.189910…, in that order |
-| 7 | `07_target_encode_predict.predict.json` → `warnings[0].code` | `PULSE_FEAT_TARGET_LEAKAGE_RISK` |
+| 7 | `07_target_encode_predict.predict.json` and `07_target_encode_predict.json` → `errors[0].code` | `PULSE_FEAT_TARGET_LEAKAGE_RISK` (predict `valid: false`; both exit 1 under `--strict`) |
 | 8 | `08_leaky_vs_clean_fit.json` → `pseudo_r2` | clean 0.11398123…, `with_post_outcome_fields` 0.86058117… (`collections_flag` 6.7496300…, 10 iterations) |
 | 8b | `08b_in_sample_fitted_ks.json` → `tests[].statistic` | clean 0.35079315…, leaky 0.93867329… |
 | 8c | `08c_side_notes.json` | `collections_flag_only`: intercept −3.9083600…, `collections_flag` 6.4936599…, `pseudo_r2` 0.69218854…; ridge (`penalty` `l2`, `alpha` 0.01): `collections_flag` 2.0620450…, `pseudo_r2` 0.75851721… |
@@ -83,7 +84,7 @@ The committed `results/` directory holds the responses from the reference run. A
 | 14 | `responses[2].tests[].statistic` | KS: final 0.35105694…, all-22 0.34985105…, true-PD 0.36006260…, leaky 0.93641799… |
 | 15 | `15_explain_request.txt` line 2 / `15_explain_response.txt` line 1 | `valid: true`; "3 responses side by side and 3 regression fits; 45 of 61 inferential findings show evidence at their alpha" |
 
-Reference run (pulse built from the synth-realism effort branch at fc253466, before the alpha that carries it), from a fresh copy of the directory: every value above matched.
+Reference run (pulse built from the v1 release branch, `v1.0.0-alpha.48-182-gfa7ed3451`), from a fresh copy of the directory: every value above matched.
 
 ## Notes
 
