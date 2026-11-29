@@ -14,8 +14,8 @@ branch by name (the casebook `Makefile` still pins alpha.35 for the other showca
 were recorded on `v1.0.0-alpha.48-183-gf73256a98`. From the casebook repo root:
 
 ```bash
-# 1. build the CLI from the v1 release branch (the root Makefile's pin is older)
-make pulse PULSE_REF=pre-v1 && cp bin/pulse /tmp/pulse
+# 1. build the CLI from Pulse main (the root Makefile's pin is older)
+make pulse PULSE_REF=main && cp bin/pulse /tmp/pulse
 
 # 2. work on a scratch copy so nothing is written into the repo
 rm -rf /tmp/pss && cp -r showcase/privacy-safe-sharing /tmp/pss && cd /tmp/pss

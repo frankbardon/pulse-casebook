@@ -10,7 +10,7 @@ committed. The commands use `jq` only to pull numbers out of the Pulse JSON enve
 # on every predict and process. Until the next Pulse tag carries both, build the v1 release
 # branch of the local checkout; from the casebook repo root (verified with
 # v1.0.0-alpha.48-183-gf73256a98):
-make pulse PULSE_REF=pre-v1 && cp bin/pulse /tmp/pulse
+make pulse PULSE_REF=main && cp bin/pulse /tmp/pulse
 rm -rf /tmp/ab-test-readout && cp -r showcase/ab-test-readout /tmp/ab-test-readout
 cd /tmp/ab-test-readout
 ```

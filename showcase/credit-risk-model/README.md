@@ -2,7 +2,7 @@
 
 **Audience:** risk-analytics lead. **Everything below was computed by Pulse** (`pulse api predict`, `pulse api process`, `pulse api compose`, `pulse explain`, `pulse synth`). Every figure is copied from a response in [`results/`](results/); the request that produced it is in [`req/`](req/).
 
-> **Pulse version.** The cohort spec uses rule draws (`bernoulli()`, `uniform()`) and `"output": false` helper fields, which arrive in Pulse v1.0.0-alpha.35 (the synth-realism work, roadmap U52). `run.sh` also runs every predict and process under `--strict` and relies on exit statuses alone; until the next Pulse tag carries that, build the v1 release branch with `make pulse PULSE_REF=pre-v1` (see [REPRODUCE.md](REPRODUCE.md)).
+> **Pulse version.** The cohort spec uses rule draws (`bernoulli()`, `uniform()`) and `"output": false` helper fields, which arrive in Pulse v1.0.0-alpha.35 (the synth-realism work, roadmap U52). `run.sh` also runs every predict and process under `--strict` and relies on exit statuses alone; until the next Pulse tag carries that, build Pulse `main` with `make pulse PULSE_REF=main` (see [REPRODUCE.md](REPRODUCE.md)).
 
 ## The business question
 

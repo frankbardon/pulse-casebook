@@ -15,12 +15,12 @@ section-opened archives and the `--shard-workers` / `--decode-workers` flags
 ship in `v1.0.0-alpha.22`, but before alpha.40 the retention chain does not fit
 16 GB without a memory limit. `run-all.sh` also runs every predict and process
 under `--strict` and relies on exit statuses alone; until the next Pulse tag
-carries that, build the v1 release branch of the local checkout (verified with
+carries that, build Pulse `main` from the local checkout (verified with
 `v1.0.0-alpha.48-183-gf73256a98`):
 
 ```sh
 cd <casebook repo root>
-make pulse PULSE_REF=pre-v1 && cp bin/pulse /tmp/pulse
+make pulse PULSE_REF=main && cp bin/pulse /tmp/pulse
 ```
 
 There is no separate bench program. The worker-count comparisons the old
