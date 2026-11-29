@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Runs the whole privacy-safe sharing walkthrough with the Pulse CLI only.
 # Usage (from this directory):  PULSE=/path/to/pulse ./run.sh
+# Every request runs under --strict where the leaf takes it (api process), and `set -e` stops on
+# the first non-zero exit: `pulse --json` exits 1 whenever its envelope carries an error.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); PULSE=${PULSE:-$([ -x "$ROOT/bin/pulse" ] && echo "$ROOT/bin/pulse" || echo pulse)}   # `make pulse` builds bin/pulse
 mkdir -p out
 
 echo "== 1. generate the source table (the stand-in for the real customer data)"
 $PULSE synth from-schema -s data/customers.synth.json -o customers.pulse --seed 20260630 --json > out/00_source.json
-$PULSE api process -r req/01_source_overview.json --json > out/01_source_overview.json
+$PULSE api process -r req/01_source_overview.json --json --strict > out/01_source_overview.json
 
 echo "== 2. capture the profile (+ rule candidates)"
 $PULSE profile create -i customers.pulse -o synth/profile.json \
@@ -32,12 +34,12 @@ $PULSE synth from-schema -s synth/spec.json -o twin_rerun.pulse --seed 11 --json
 cmp twin.pulse twin_rerun.pulse && echo "twin.pulse and twin_rerun.pulse are byte-identical"
 
 echo "== 6. business-rule violations"
-$PULSE api process -r req/03_business_rule_violations.json --json > out/06_violations.json
+$PULSE api process -r req/03_business_rule_violations.json --json --strict > out/06_violations.json
 
 echo "== 7. the agency's analysis on source vs twin (one union request per question)"
-$PULSE api process -r req/04_headline_metrics.json --json > out/07_headline.json
+$PULSE api process -r req/04_headline_metrics.json --json --strict > out/07_headline.json
 $PULSE api compose -r req/05_segments_twin_vs_source.json --json > out/07_segments.json
-$PULSE api process -r req/06_churn_crosstab_twin_vs_source.json --json > out/07_crosstab.json
+$PULSE api process -r req/06_churn_crosstab_twin_vs_source.json --json --strict > out/07_crosstab.json
 $PULSE api compose -r req/07_chisq_tests.json --json > out/07_chisq.json
 $PULSE api compose -r req/08_churn_logistic_model.json --json > out/07_glm.json
 $PULSE api compose -r req/09_correlation_matrix.json --json > out/07_corr.json
@@ -60,12 +62,6 @@ $PULSE api compose -r req/08b_churn_logistic_conditional_only_twin.json --json >
 echo "== 10. (inside the secure zone) the tagged output: source and twin rows in ONE cohort, split on _synthetic"
 $PULSE synth from-profile -p synth/profile.json --source customers.pulse -o twin_tagged.pulse \
   --rows 40000 --seed 11 --rules synth/rules.json --json > out/10_synth_tagged.json
-$PULSE api process -r req/13_tagged_zone_check.json --json > out/10_tagged_check.json
+$PULSE api process -r req/13_tagged_zone_check.json --json --strict > out/10_tagged_check.json
 
-# --json reports a refused request inside its envelope; stop on any.
-for f in out/*.json; do
-  if [ "$(jq 'if type == "object" and has("errors") then (.errors | length) else 0 end' "$f")" != "0" ]; then
-    echo "FAILED: $f"; jq '.errors' "$f"; exit 1
-  fi
-done
 echo "done; responses are in out/"

@@ -5,6 +5,8 @@
 # wall-clock time and peak resident memory per command, and compares outputs.
 # No GOMEMLIMIT: Pulse opens a shard archive by section, so memory follows the
 # request, not the archive size.
+# Every leaf that takes --strict (predict, predict-compose, process) runs under it, and `set -e`
+# stops on the first non-zero exit: `pulse --json` exits 1 whenever its envelope carries an error.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); PULSE=${PULSE:-$([ -x "$ROOT/bin/pulse" ] && echo "$ROOT/bin/pulse" || echo pulse)}   # `make pulse` builds bin/pulse
 # Worker count for every scan (--shard-workers / --decode-workers). The reference
@@ -71,24 +73,24 @@ rm -f orders-2025-0[1-9].pulse orders-2025-1[01].pulse
 
 # 3. Predict, then run, the full-year KPI request: archive at 4 and 1 shard
 #    workers, December file at 4 and 1 decode workers and without projection.
-step "predict 01 (archive)" 03_predict_kpis.json "$PULSE" api predict -r req/01_year_kpis.json --json
-step "process 01 (archive, shard workers $WORKERS)" 03_year_kpis.json "${P[@]}" api process -r req/01_year_kpis.json --json
-step "process 01 (archive, shard workers 1)" 03_year_kpis_sw1.json "$PULSE" --shard-workers 1 api process -r req/01_year_kpis.json --json
+step "predict 01 (archive)" 03_predict_kpis.json "$PULSE" api predict -r req/01_year_kpis.json --json --strict
+step "process 01 (archive, shard workers $WORKERS)" 03_year_kpis.json "${P[@]}" api process -r req/01_year_kpis.json --json --strict
+step "process 01 (archive, shard workers 1)" 03_year_kpis_sw1.json "$PULSE" --shard-workers 1 api process -r req/01_year_kpis.json --json --strict
 same "year KPIs: shard workers $WORKERS vs 1" 03_year_kpis.json 03_year_kpis_sw1.json .data.data
 jq '.cohort.filename = "orders-2025-12.pulse"' req/01_year_kpis.json > out/01_dec_kpis.req.json
-step "process 01 (December, decode workers $WORKERS)" 03_dec_kpis.json "${P[@]}" api process -r out/01_dec_kpis.req.json --json
-step "process 01 (December, decode workers 1)" 03_dec_kpis_dw1.json "$PULSE" --decode-workers 1 api process -r out/01_dec_kpis.req.json --json
-step "process 01 (December, --no-project)" 03_dec_kpis_noproject.json "${P[@]}" api process -r out/01_dec_kpis.req.json --json --no-project
+step "process 01 (December, decode workers $WORKERS)" 03_dec_kpis.json "${P[@]}" api process -r out/01_dec_kpis.req.json --json --strict
+step "process 01 (December, decode workers 1)" 03_dec_kpis_dw1.json "$PULSE" --decode-workers 1 api process -r out/01_dec_kpis.req.json --json --strict
+step "process 01 (December, --no-project)" 03_dec_kpis_noproject.json "${P[@]}" api process -r out/01_dec_kpis.req.json --json --strict --no-project
 same "December KPIs: decode workers $WORKERS vs 1" 03_dec_kpis.json 03_dec_kpis_dw1.json .data.data
 
 # 4. Monthly trend, buffered (4 and 1 shard workers) and streamed.
-step "process 02 (archive, shard workers $WORKERS)" 04_monthly_trend.json "${P[@]}" api process -r req/02_monthly_trend.json --json
-step "process 02 (archive, shard workers 1)" 04_monthly_trend_sw1.json "$PULSE" --shard-workers 1 api process -r req/02_monthly_trend.json --json
+step "process 02 (archive, shard workers $WORKERS)" 04_monthly_trend.json "${P[@]}" api process -r req/02_monthly_trend.json --json --strict
+step "process 02 (archive, shard workers 1)" 04_monthly_trend_sw1.json "$PULSE" --shard-workers 1 api process -r req/02_monthly_trend.json --json --strict
 same "monthly trend: shard workers $WORKERS vs 1" 04_monthly_trend.json 04_monthly_trend_sw1.json .data.data
-step "process 02 --stream (archive)" 04_monthly_trend.ndjson "${P[@]}" api process -r req/02_monthly_trend.json --stream
+step "process 02 --stream (archive)" 04_monthly_trend.ndjson "${P[@]}" api process -r req/02_monthly_trend.json --stream --strict
 
 # 5. December dashboard: five questions in one Compose call.
-step "predict-compose 04" 05_predict_dashboard.json "$PULSE" api predict-compose -r req/04_dashboard_compose.json --json
+step "predict-compose 04" 05_predict_dashboard.json "$PULSE" api predict-compose -r req/04_dashboard_compose.json --json --strict
 step "compose 04 (serial)" 05_dashboard.json "${P[@]}" api compose -r req/04_dashboard_compose.json --json
 step "compose 04 (--parallel 4)" 05_dashboard_parallel.json "${P[@]}" api compose -r req/04_dashboard_compose.json --json --parallel 4
 same "dashboard: serial vs --parallel 4" 05_dashboard.json 05_dashboard_parallel.json .data
@@ -104,9 +106,9 @@ step "process-chain 06 spend bands" 06_spend_chain.json "${P[@]}" api process-ch
 step "index build (archive)" 07_index_archive.json "$PULSE" index build orders.pulse --key customer_id --json
 step "index list (archive)" 07_index_list.txt "$PULSE" index list orders.pulse
 step "lookup 4242 (archive)" 07_lookup_archive.json "$PULSE" api lookup -r req/07_lookup_customer.json --json
-step "scan 03 for customer 4242 (archive)" 07_customer_scan_archive.json "${P[@]}" api process -r req/03_customer_scan.json --json --no-components
+step "scan 03 for customer 4242 (archive)" 07_customer_scan_archive.json "${P[@]}" api process -r req/03_customer_scan.json --json --strict --no-components
 jq '.cohort.filename = "orders-2025-12.pulse"' req/03_customer_scan.json > out/03_dec_scan.req.json
-step "scan 03 for customer 4242 (December file)" 07_customer_scan_dec.json "${P[@]}" api process -r out/03_dec_scan.req.json --json --no-components
+step "scan 03 for customer 4242 (December file)" 07_customer_scan_dec.json "${P[@]}" api process -r out/03_dec_scan.req.json --json --strict --no-components
 
 # 8. A new month arrives: append it (the archive index follows), verify, re-run.
 step "inspect month 2026-01" 08_inspect_2026-01.json "$PULSE" cohort inspect orders-2026-01.pulse --json
@@ -116,8 +118,8 @@ step "inspect archive (13)" 08_inspect_archive.json "$PULSE" cohort inspect orde
 step "shard verify (13)" 08_shard_verify.json "$PULSE" shard verify orders.pulse --json
 step "index verify (archive, 13)" 08_index_verify.json "$PULSE" index verify orders.pulse --key customer_id --json
 step "lookup 4242 (archive, 13)" 08_lookup_archive.json "$PULSE" api lookup -r req/07_lookup_customer.json --json
-step "process 01 (archive, 13 months, shard workers $WORKERS)" 08_kpis_13_months.json "${P[@]}" api process -r req/01_year_kpis.json --json
-step "process 01 (archive, 13 months, shard workers 1)" 08_kpis_13_months_sw1.json "$PULSE" --shard-workers 1 api process -r req/01_year_kpis.json --json
+step "process 01 (archive, 13 months, shard workers $WORKERS)" 08_kpis_13_months.json "${P[@]}" api process -r req/01_year_kpis.json --json --strict
+step "process 01 (archive, 13 months, shard workers 1)" 08_kpis_13_months_sw1.json "$PULSE" --shard-workers 1 api process -r req/01_year_kpis.json --json --strict
 same "13-month KPIs: shard workers $WORKERS vs 1" 08_kpis_13_months.json 08_kpis_13_months_sw1.json .data.data
 
 echo "steps 0-8 done; see out/timings.tsv and out/byte_equal.tsv"

@@ -344,11 +344,6 @@
       }
     },
     {
-      "name": "outcome",
-      "type": "categorical_u8",
-      "description": "Outcome as a label (performing / defaulted); mirrors default_12m so it can stratify a split and split a two-sample test."
-    },
-    {
       "name": "fico_at_month_12",
       "type": "u16",
       "description": "POST-OUTCOME: bureau score re-pulled 12 months after booking (account monitoring). Reflects any delinquency on this loan; not known at application.",
@@ -431,17 +426,7 @@
     },
     {
       "set_expr": {
-        "outcome": "default_12m == 1 ? \"defaulted\" : \"performing\""
-      }
-    },
-    {
-      "set_expr": {
         "fico_at_month_12": "max(300, min(850, round(fico_score + (default_12m == 1 ? -55 + 35 * fico_at_month_12 : 5 + 20 * fico_at_month_12))))"
-      }
-    },
-    {
-      "set_expr": {
-        "collections_flag": "default_12m == 1 ? draw < 0.85 : bernoulli(0.008 / (1 - true_pd))"
       }
     },
     {
@@ -449,6 +434,11 @@
       "set_null": [
         "recovery_amount"
       ]
+    },
+    {
+      "set_expr": {
+        "collections_flag": "default_12m == 1 ? draw < 0.85 : bernoulli(0.008 / (1 - true_pd))"
+      }
     },
     {
       "when": "default_12m == 1",

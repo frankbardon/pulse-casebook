@@ -17,7 +17,7 @@
                 0.3
               ],
               "seed": 42,
-              "stratify": "outcome"
+              "stratify": "default_12m"
             }
           },
           {
@@ -62,7 +62,7 @@
           {
             "type": "ATTR_FORMULA",
             "label": "lti",
-            "expression": "2.718281828459045 ** (log_loan - log_income)"
+            "expression": "exp(log_loan - log_income)"
           },
           {
             "type": "ATTR_FORMULA",
@@ -154,7 +154,7 @@
                 0.3
               ],
               "seed": 42,
-              "stratify": "outcome"
+              "stratify": "default_12m"
             }
           },
           {
@@ -199,7 +199,7 @@
           {
             "type": "ATTR_FORMULA",
             "label": "lti",
-            "expression": "2.718281828459045 ** (log_loan - log_income)"
+            "expression": "exp(log_loan - log_income)"
           },
           {
             "type": "ATTR_FORMULA",
@@ -288,7 +288,7 @@
                 0.3
               ],
               "seed": 42,
-              "stratify": "outcome"
+              "stratify": "default_12m"
             }
           },
           {
@@ -333,7 +333,7 @@
           {
             "type": "ATTR_FORMULA",
             "label": "lti",
-            "expression": "2.718281828459045 ** (log_loan - log_income)"
+            "expression": "exp(log_loan - log_income)"
           },
           {
             "type": "ATTR_FORMULA",
@@ -425,7 +425,7 @@
               0.3
             ],
             "seed": 42,
-            "stratify": "outcome"
+            "stratify": "default_12m"
           }
         },
         {
@@ -470,7 +470,7 @@
         {
           "type": "ATTR_FORMULA",
           "label": "lti",
-          "expression": "2.718281828459045 ** (log_loan - log_income)"
+          "expression": "exp(log_loan - log_income)"
         },
         {
           "type": "ATTR_FORMULA",
@@ -635,7 +635,7 @@
               0.3
             ],
             "seed": 42,
-            "stratify": "outcome"
+            "stratify": "default_12m"
           }
         },
         {
@@ -680,7 +680,7 @@
         {
           "type": "ATTR_FORMULA",
           "label": "lti",
-          "expression": "2.718281828459045 ** (log_loan - log_income)"
+          "expression": "exp(log_loan - log_income)"
         },
         {
           "type": "ATTR_FORMULA",
@@ -845,7 +845,7 @@
               0.3
             ],
             "seed": 42,
-            "stratify": "outcome"
+            "stratify": "default_12m"
           }
         },
         {
@@ -890,7 +890,7 @@
         {
           "type": "ATTR_FORMULA",
           "label": "lti",
-          "expression": "2.718281828459045 ** (log_loan - log_income)"
+          "expression": "exp(log_loan - log_income)"
         },
         {
           "type": "ATTR_FORMULA",
@@ -1016,25 +1016,25 @@
         {
           "type": "TEST_KS",
           "field": "pd_score",
-          "split_by": "outcome",
+          "split_by": "default_12m",
           "label": "ks_final_model"
         },
         {
           "type": "TEST_KS",
           "field": "pd_all22",
-          "split_by": "outcome",
+          "split_by": "default_12m",
           "label": "ks_all_22_candidates"
         },
         {
           "type": "TEST_KS",
           "field": "true_pd",
-          "split_by": "outcome",
+          "split_by": "default_12m",
           "label": "ks_true_pd_ceiling"
         },
         {
           "type": "TEST_KS",
           "field": "pd_leaky",
-          "split_by": "outcome",
+          "split_by": "default_12m",
           "label": "ks_leaky_model"
         }
       ]

@@ -54,7 +54,7 @@
               0.3
             ],
             "seed": 42,
-            "stratify": "outcome"
+            "stratify": "default_12m"
           }
         },
         {
@@ -77,7 +77,7 @@
       ]
     },
     "schema_info": {
-      "field_count": 20,
+      "field_count": 19,
       "fields": [
         "loan_id",
         "application_date",
@@ -95,7 +95,6 @@
         "home_ownership",
         "delinq_2yrs",
         "default_12m",
-        "outcome",
         "fico_at_month_12",
         "collections_flag",
         "recovery_amount"
@@ -210,7 +209,13 @@
             {
               "name": "min",
               "type": "float64",
-              "description": "Smallest non-null value observed."
+              "description": "Smallest non-null value observed (ordered: the lowest level's dictionary index)."
+            },
+            {
+              "name": "n_unlisted",
+              "type": "int",
+              "description": "Ordered slots only (params.ordered / params.levels): non-null rows whose label params.levels does not list, dropped from the figure.",
+              "optional": true
             }
           ],
           "mergeability": "mergeable"
@@ -235,7 +240,13 @@
             {
               "name": "max",
               "type": "float64",
-              "description": "Largest non-null value observed."
+              "description": "Largest non-null value observed (ordered: the highest level's dictionary index)."
+            },
+            {
+              "name": "n_unlisted",
+              "type": "int",
+              "description": "Ordered slots only (params.ordered / params.levels): non-null rows whose label params.levels does not list, dropped from the figure.",
+              "optional": true
             }
           ],
           "mergeability": "mergeable"

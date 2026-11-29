@@ -3,22 +3,22 @@
   "data": {
     "data": [
       {
-        "applications": 7359,
-        "collections_rate": 0.8578611224351135,
-        "loans_with_recovery": 7359,
-        "mean_fico_at_application": 662.4071205326811,
-        "mean_fico_at_month_12": 606.8737600217421,
-        "outcome": "defaulted",
-        "recovered_usd": "25942807.15"
-      },
-      {
         "applications": 52641,
         "collections_rate": 0.008947398415683592,
+        "default_12m": "0",
         "loans_with_recovery": 0,
         "mean_fico_at_application": 699.3522729431431,
         "mean_fico_at_month_12": 704.2229250964077,
-        "outcome": "performing",
         "recovered_usd": "0.00"
+      },
+      {
+        "applications": 7359,
+        "collections_rate": 0.8578611224351135,
+        "default_12m": "1",
+        "loans_with_recovery": 7359,
+        "mean_fico_at_application": 662.4071205326811,
+        "mean_fico_at_month_12": 606.8737600217421,
+        "recovered_usd": "25942807.15"
       }
     ],
     "metadata": {
@@ -35,16 +35,16 @@
           "groups": [
             {
               "group_key": [
-                "defaulted"
+                "0"
               ],
-              "n": 7359,
+              "n": 52641,
               "n_null": 0
             },
             {
               "group_key": [
-                "performing"
+                "1"
               ],
-              "n": 52641,
+              "n": 7359,
               "n_null": 0
             }
           ]
@@ -56,22 +56,22 @@
           "groups": [
             {
               "group_key": [
-                "defaulted"
-              ],
-              "n": 7359,
-              "n_null": 0,
-              "operator": {
-                "sum": 4874654
-              }
-            },
-            {
-              "group_key": [
-                "performing"
+                "0"
               ],
               "n": 52641,
               "n_null": 0,
               "operator": {
                 "sum": 36814603
+              }
+            },
+            {
+              "group_key": [
+                "1"
+              ],
+              "n": 7359,
+              "n_null": 0,
+              "operator": {
+                "sum": 4874654
               }
             }
           ]
@@ -83,22 +83,22 @@
           "groups": [
             {
               "group_key": [
-                "defaulted"
-              ],
-              "n": 7359,
-              "n_null": 0,
-              "operator": {
-                "sum": 4465984
-              }
-            },
-            {
-              "group_key": [
-                "performing"
+                "0"
               ],
               "n": 52641,
               "n_null": 0,
               "operator": {
                 "sum": 37070999
+              }
+            },
+            {
+              "group_key": [
+                "1"
+              ],
+              "n": 7359,
+              "n_null": 0,
+              "operator": {
+                "sum": 4465984
               }
             }
           ]
@@ -110,22 +110,22 @@
           "groups": [
             {
               "group_key": [
-                "defaulted"
-              ],
-              "n": 7359,
-              "n_null": 0,
-              "operator": {
-                "sum": 6313
-              }
-            },
-            {
-              "group_key": [
-                "performing"
+                "0"
               ],
               "n": 52641,
               "n_null": 0,
               "operator": {
                 "sum": 471
+              }
+            },
+            {
+              "group_key": [
+                "1"
+              ],
+              "n": 7359,
+              "n_null": 0,
+              "operator": {
+                "sum": 6313
               }
             }
           ]
@@ -137,17 +137,17 @@
           "groups": [
             {
               "group_key": [
-                "defaulted"
-              ],
-              "n": 7359,
-              "n_null": 0
-            },
-            {
-              "group_key": [
-                "performing"
+                "0"
               ],
               "n": 0,
               "n_null": 52641
+            },
+            {
+              "group_key": [
+                "1"
+              ],
+              "n": 7359,
+              "n_null": 0
             }
           ]
         },
@@ -158,39 +158,39 @@
           "groups": [
             {
               "group_key": [
-                "defaulted"
-              ],
-              "n": 7359,
-              "n_null": 0
-            },
-            {
-              "group_key": [
-                "performing"
+                "0"
               ],
               "n": 0,
               "n_null": 52641
+            },
+            {
+              "group_key": [
+                "1"
+              ],
+              "n": 7359,
+              "n_null": 0
             }
           ]
         }
       ],
       "groupers": [
         {
-          "field": "outcome",
+          "field": "default_12m",
           "total_n": 60000,
           "operator": {
             "buckets": [
               {
-                "count": 7359,
-                "key": "defaulted",
-                "label": "defaulted"
+                "count": 52641,
+                "key": "0",
+                "label": "0"
               },
               {
-                "count": 52641,
-                "key": "performing",
-                "label": "performing"
+                "count": 7359,
+                "key": "1",
+                "label": "1"
               }
             ],
-            "dict_size": 2
+            "dict_size": 0
           }
         }
       ],

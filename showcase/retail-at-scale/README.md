@@ -15,8 +15,11 @@ no `GOMEMLIMIT`. Other jobs were running on the same host, with about 12 GB of
 swap already in use, so treat timings as ±20 %. The step 6 chain figures were
 re-measured in a 16 GiB, 4-CPU Linux container with the pre-release build of
 Pulse `v1.0.0-alpha.40`, the first release in which the retention chain fits 16 GB without
-a memory limit; every other figure is from the alpha.22 run. Counts and sums
-are deterministic.
+a memory limit; every other figure is from the alpha.22 run, except the two
+archive byte sizes in REPRODUCE.md, re-measured on the v1 release branch. Counts and sums
+are deterministic, and were re-checked with every predict and process under
+`--strict` on the v1 release branch, now on Pulse `main` (`make pulse PULSE_REF=main`, see
+[REPRODUCE.md](REPRODUCE.md)).
 
 ## The business questions
 
@@ -269,7 +272,9 @@ Stage 1 reads those rows as a new cohort.
 `customer_id`. It computes `spend` (`AGG_SUM`), `orders`
 (`AGG_DISTINCT_COUNT order_id`), `first_month` (`AGG_MIN` of `ATTR_DATE_PART`
 year_month) and twelve `active_mMM` flags (`AGG_MAX` of an `ATTR_FORMULA` such as
-`order_date >= 20120 && order_date < 20148 ? 1 : 0`; the bounds are epoch days).
+`month_index(order_date) - 2025 * 12 == 1 ? 1 : 0` for February: `month_index` is
+`year * 12 + month - 1`, so the difference counts calendar months from January
+2025 with no hand-coded epoch-day ranges).
 Stage 1 groups by `first_month` and averages each flag, which gives the share of
 the cohort active in each month. Run time: **162–191 s** in the 16 GiB container
 (see the note below the tables).

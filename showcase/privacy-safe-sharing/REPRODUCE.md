@@ -2,19 +2,20 @@
 
 Every figure in [README.md](README.md) comes from a Pulse response produced by `run.sh`. Each run
 regenerates the `.pulse` cohorts (they are git-ignored) and writes the responses to `out/`. Every
-step is a Pulse CLI call; `jq` only checks the envelopes.
+step is a Pulse CLI call; the script checks exit statuses only, never the JSON.
 
 ## From a fresh checkout
 
 The showcase needs Pulse `v1.0.0-alpha.46` or later: alpha.35 carries the synth-realism work
 (roadmap U52), and alpha.46 adds `capability:union` (roadmap U76) for the source-vs-twin
-comparisons, which are single `union` requests. The responses in `out/` were recorded on
-alpha.46. The casebook `Makefile` still pins alpha.35 for the other showcases, so build this one's
-tag by name. From the casebook repo root:
+comparisons, which are single `union` requests. `run.sh` also runs every process under `--strict`
+and relies on exit statuses alone; until the next Pulse tag carries that, build the v1 release
+branch by name (the casebook `Makefile` still pins alpha.35 for the other showcases). The responses
+were recorded on `v1.0.0-alpha.48-183-gf73256a98`. From the casebook repo root:
 
 ```bash
-# 1. build the CLI at alpha.46 (the root Makefile's pin is older)
-make pulse PULSE_REF=v1.0.0-alpha.46 && cp bin/pulse /tmp/pulse
+# 1. build the CLI from Pulse main (the root Makefile's pin is older)
+make pulse PULSE_REF=main && cp bin/pulse /tmp/pulse
 
 # 2. work on a scratch copy so nothing is written into the repo
 rm -rf /tmp/pss && cp -r showcase/privacy-safe-sharing /tmp/pss && cd /tmp/pss
@@ -28,24 +29,26 @@ PULSE=/tmp/pulse ./run.sh
 | Step | Command |
 |---|---|
 | 1 | `pulse synth from-schema -s data/customers.synth.json -o customers.pulse --seed 20260630 --json` |
-| 1 | `pulse api process -r req/01_source_overview.json --json` |
+| 1 | `pulse api process -r req/01_source_overview.json --json --strict` |
 | 2 | `pulse profile create -i customers.pulse -o synth/profile.json --include-stats --include-correlations --conditional --fit-models --residual-correlations --fit-shape --suggest-rules synth/suggested_rules.json --seed 7 --json` |
 | 3/4 | `pulse synth from-profile -p synth/profile.json --source customers.pulse -o twin_norules.pulse --rows 40000 --seed 11 --synthetic-only --fidelity-report synth/fidelity_norules.json --emit-spec synth/spec_norules.json --json` |
 | 4 | `pulse synth from-profile -p synth/profile.json --source customers.pulse -o twin.pulse --rows 40000 --seed 11 --rules synth/rules.json --synthetic-only --fidelity-report synth/fidelity.json --fidelity-model req/12_churn_fidelity_model.json --emit-spec synth/spec.json --json` |
 | 5 | `pulse cohort inspect --json twin.pulse` |
 | 5 | `pulse synth from-schema -s synth/spec.json -o twin_rerun.pulse --seed 11 --json`, then `cmp twin.pulse twin_rerun.pulse` |
-| 6 | `pulse api process -r req/03_business_rule_violations.json --json` (a three-member union grouped by `_source`) |
-| 7 | `pulse api process -r req/04_headline_metrics.json --json` and `req/06_churn_crosstab_twin_vs_source.json` (union requests); `pulse api compose -r` `req/05_segments_twin_vs_source.json`, `req/07_chisq_tests.json` (union slots), `req/08_churn_logistic_model.json`, `req/09_correlation_matrix.json` (source/twin slot pairs) |
+| 6 | `pulse api process -r req/03_business_rule_violations.json --json --strict` (a three-member union grouped by `_source`) |
+| 7 | `pulse api process -r req/04_headline_metrics.json --json --strict` and `req/06_churn_crosstab_twin_vs_source.json` (union requests); `pulse api compose -r` `req/05_segments_twin_vs_source.json`, `req/07_chisq_tests.json` (union slots), `req/08_churn_logistic_model.json`, `req/09_correlation_matrix.json` (source/twin slot pairs) |
 | 8 | `pulse api compose -r req/10_exact_record_match.json --json` |
 | 8 | `pulse cohort filter` ×3 (`source_half_a/b.pulse`, `twin_half_a.pulse`, split on `int(round(monthly_spend * 100)) % 2`), then `pulse api compose -r req/11_profile_match_vs_chance.json --json` |
 | 9 | `pulse profile create … --conditional` (no `--fit-models`) → `synth from-profile … --synthetic-only` → `pulse api compose -r req/08b_churn_logistic_conditional_only_twin.json --json` |
-| 10 | `pulse synth from-profile -p synth/profile.json --source customers.pulse -o twin_tagged.pulse --rows 40000 --seed 11 --rules synth/rules.json --json`, then `pulse api process -r req/13_tagged_zone_check.json --json` (in-zone tagged output; the cohort holds real rows) |
+| 10 | `pulse synth from-profile -p synth/profile.json --source customers.pulse -o twin_tagged.pulse --rows 40000 --seed 11 --rules synth/rules.json --json`, then `pulse api process -r req/13_tagged_zone_check.json --json --strict` (in-zone tagged output; the cohort holds real rows) |
 
 Validate any single request before running it with `pulse api predict -r req/01_source_overview.json --json`
 (single requests, including the union ones) or `pulse api predict-compose -r req/NN_….json --json` (Compose batches).
 
-`run.sh` stops on the first command that exits non-zero, and at the end checks that every envelope
-in `out/` has an empty `errors` array. A clean run ends with `done; responses are in out/`.
+Every `pulse api process` runs with `--strict`, which turns any warning into an error (`compose`
+has no such flag). `run.sh` stops on the first command that exits non-zero: a `--json` command
+exits 1 whenever its envelope carries an error, so the exit status is the whole check. A clean run
+ends with `done; responses are in out/`.
 
 The files in `synth/` are rewritten by the run and should come back byte-identical to the
 committed copies (`git diff --stat synth/` in a checkout, or `diff -r` against the repo copy).

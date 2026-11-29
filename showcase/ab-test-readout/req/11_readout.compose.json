@@ -83,7 +83,7 @@
           "split_by": "arm",
           "label": "trial_start",
           "params": {
-            "success": "yes",
+            "success": "1",
             "reference": "old_page"
           }
         },
@@ -93,7 +93,7 @@
           "split_by": "arm",
           "label": "paid_conversion",
           "params": {
-            "success": "yes",
+            "success": "1",
             "reference": "old_page"
           }
         },
@@ -131,7 +131,7 @@
           "split_by": "arm",
           "label": "retention_30d",
           "params": {
-            "success": "yes",
+            "success": "1",
             "reference": "old_page"
           }
         }

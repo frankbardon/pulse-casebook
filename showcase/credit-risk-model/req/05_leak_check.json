@@ -6,7 +6,7 @@
   "groups": [
     {
       "type": "GROUP_CATEGORY",
-      "field": "outcome"
+      "field": "default_12m"
     }
   ],
   "aggregations": [

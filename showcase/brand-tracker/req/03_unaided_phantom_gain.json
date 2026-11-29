@@ -28,6 +28,13 @@
             "p_source": "cell_value"
           }
         }
+      ],
+      "labels": [
+        {
+          "field": "wave",
+          "table": "wave_names",
+          "mode": "replace"
+        }
       ]
     },
     {
@@ -61,6 +68,13 @@
           "params": {
             "p_source": "cell_value"
           }
+        }
+      ],
+      "labels": [
+        {
+          "field": "wave",
+          "table": "wave_names",
+          "mode": "replace"
         }
       ]
     }

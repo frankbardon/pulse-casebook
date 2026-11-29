@@ -13,7 +13,7 @@
           0.3
         ],
         "seed": 42,
-        "stratify": "outcome"
+        "stratify": "default_12m"
       }
     },
     {
@@ -58,7 +58,7 @@
     {
       "type": "ATTR_FORMULA",
       "label": "lti",
-      "expression": "2.718281828459045 ** (log_loan - log_income)"
+      "expression": "exp(log_loan - log_income)"
     },
     {
       "type": "ATTR_FORMULA",

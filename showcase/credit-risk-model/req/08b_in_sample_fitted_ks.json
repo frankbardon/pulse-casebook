@@ -13,7 +13,7 @@
           0.3
         ],
         "seed": 42,
-        "stratify": "outcome"
+        "stratify": "default_12m"
       }
     },
     {
@@ -46,7 +46,7 @@
     {
       "type": "ATTR_FORMULA",
       "label": "lti",
-      "expression": "2.718281828459045 ** (log_loan - log_income)"
+      "expression": "exp(log_loan - log_income)"
     },
     {
       "type": "ATTR_FORMULA",
@@ -121,13 +121,13 @@
     {
       "type": "TEST_KS",
       "field": "lpm_clean",
-      "split_by": "outcome",
+      "split_by": "default_12m",
       "label": "ks_clean_in_sample"
     },
     {
       "type": "TEST_KS",
       "field": "lpm_leaky",
-      "split_by": "outcome",
+      "split_by": "default_12m",
       "label": "ks_leaky_in_sample"
     }
   ]

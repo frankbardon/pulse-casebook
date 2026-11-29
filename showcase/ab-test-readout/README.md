@@ -11,8 +11,9 @@ generated from [`data/ab_test.synth.json`](data/ab_test.synth.json). [`REPRODUCE
 has the commands and the expected values.
 
 > **Pulse version.** The spec keeps its working columns out of the file with `"output": false` helper
-> fields and lets rule-determined categoricals omit their sampler. Both arrive in Pulse
-> v1.0.0-alpha.35 (the synth-realism work, roadmap U52). The casebook `Makefile` pins alpha.35 (see
+> fields, which arrive in Pulse v1.0.0-alpha.35 (the synth-realism work, roadmap U52). `run_all.sh`
+> also runs every predict and process under `--strict` and relies on exit statuses alone; until the
+> next Pulse tag carries that, build Pulse `main` with `make pulse PULSE_REF=main` (see
 > [`REPRODUCE.md`](REPRODUCE.md)).
 
 ## The business question
@@ -23,12 +24,12 @@ Six metrics were pre-registered, all measured per randomized user over a 28–30
 
 | Metric | Field | Type | Test |
 |---|---|---|---|
-| Trial start | `trial_started` | yes/no | two-proportion z |
-| Paid conversion | `paid_converted` | yes/no | two-proportion z |
+| Trial start | `trial_started` | 0/1 flag | two-proportion z |
+| Paid conversion | `paid_converted` | 0/1 flag | two-proportion z |
 | Revenue per user (USD) | `revenue` | continuous; zero for most users, long right tail | Welch t (Mann-Whitney U as a sensitivity check) |
 | Pages viewed | `pages_viewed` | count | Welch t; regression-adjusted on `prior_sessions` |
 | Days to convert | `days_to_convert` | continuous; payers only (null otherwise) | Welch t |
-| 30-day retention | `retained_30d` | yes/no | two-proportion z |
+| 30-day retention | `retained_30d` | 0/1 flag | two-proportion z |
 
 Decision rule: a metric counts as moved only if its Holm-corrected p-value across the six metrics is
 below 0.05.
@@ -51,11 +52,11 @@ byte-identical on every run. It has 40,000 rows, one per user, and 15 fields:
 | `user_type` | `categorical_u8` | new 60% / returning 40% |
 | `prior_sessions` | `u16` | **Pre-period covariate**: sessions in the 30 days before assignment (normal, mean 10, sd 4) |
 | `pages_viewed` | `u16` | Pages viewed after assignment: 8 + 0.78 × (`prior_sessions` − 10) + noise (sd 2.5), so mean 8, sd 4 and correlation 0.78 with `prior_sessions` |
-| `trial_started` | `categorical_u8` | `yes` / `no` |
-| `paid_converted` | `categorical_u8` | `yes` / `no` (only trial starters can convert) |
+| `trial_started` | `packed_bool` | `1` = started a trial, `0` = did not |
+| `paid_converted` | `packed_bool` | `1` = converted to paid (only trial starters can convert) |
 | `revenue` | `f64` | First-invoice revenue in USD; 0 for non-payers |
 | `days_to_convert` | `f32`, nullable | Days from assignment to paid conversion; null for non-payers |
-| `retained_30d` | `categorical_u8` | `yes` / `no` |
+| `retained_30d` | `packed_bool` | `1` = active on day 30 |
 
 ### Ground truth built into the generator
 
@@ -92,8 +93,10 @@ segment-level lifts, the revenue figures and the days-to-convert test carry real
 seed moves them while leaving every planted lift where it is. With seeds 1, 7 and 99 the trial lift is
 +1.35 to +1.36 pp and paid conversion +0.40 to +0.41 pp, with the same Holm verdicts.
 
-The binary outcomes are categorical `yes`/`no` rather than `packed_bool`, because the two-proportion
-z-test in this build accepts only categorical fields.
+The binary outcomes are stored as `packed_bool` flags (one bit per user). Pulse reads a flag directly
+as the levels `"0"` / `"1"`: `TEST_PROP_Z` names the success level with `"success": "1"`, a filter
+keeps payers with `"values": ["1"]`, and `REG_OLS` takes a flag as its 0/1 target, so no `yes`/`no`
+categorical twin and no recoding formula is needed.
 
 ## Walkthrough
 
@@ -118,13 +121,13 @@ planted rate):
                                           "pages_noise": "lag(\"pages_noise\", 1)"}},
   {"set_expr": {"pages_viewed": "max(0, min(60, round(8 + 0.78 * (prior_sessions - 10) + pages_noise + (arm == \"new_page\" ? 0.07 : 0))))"}},
   {"set_expr": {"p_trial": "arm == \"old_page\" ? 0.100 : (device == \"mobile\" ? 0.130 : (device == \"desktop\" ? 0.103 : 0.100))"}},
-  {"set_expr": {"trial_started": "floor(n_cell * p_trial + 0.5) > floor((n_cell - 1) * p_trial + 0.5) ? \"yes\" : \"no\""}},
-  {"set_expr": {"revenue": "paid_converted == \"yes\" ? (arm == \"new_page\" ? order_value * 0.85 : order_value) : 0"}},
-  {"when": "paid_converted == \"no\"", "set_null": ["days_to_convert"]}
+  {"set_expr": {"trial_started": "floor(n_cell * p_trial + 0.5) > floor((n_cell - 1) * p_trial + 0.5)"}},
+  {"set_expr": {"revenue": "paid_converted == 1 ? (arm == \"new_page\" ? order_value * 0.85 : order_value) : 0"}},
+  {"when": "paid_converted == 0", "set_null": ["days_to_convert"]}
 ]
 ```
 
-Result: `rows_generated: 40000`, `rows_rejected: 0`, no warnings. The cohort file is 1,281,594 bytes.
+Result: `rows_generated: 40000`, `rows_rejected: 0`, no warnings. The cohort file is 1,281,592 bytes.
 The planned 50/50 split needs no second cohort: Step 2 states it as a parameter of the test.
 
 ### Step 1 — Predict before running
@@ -237,9 +240,9 @@ p-value, which stays unchanged:
   "multiplicity": {"method": "holm", "family": "request"},
   "tests": [
     {"type": "TEST_PROP_Z", "field": "trial_started", "split_by": "arm", "label": "trial_start",
-     "params": {"success": "yes", "reference": "old_page"}},
+     "params": {"success": "1", "reference": "old_page"}},
     {"type": "TEST_PROP_Z", "field": "paid_converted", "split_by": "arm", "label": "paid_conversion",
-     "params": {"success": "yes", "reference": "old_page"}},
+     "params": {"success": "1", "reference": "old_page"}},
     {"type": "TEST_WELCH", "field": "revenue", "split_by": "arm", "label": "revenue_per_user",
      "params": {"reference": "old_page"}},
     {"type": "TEST_WELCH", "field": "pages_viewed", "split_by": "arm", "label": "pages_viewed",
@@ -247,7 +250,7 @@ p-value, which stays unchanged:
     {"type": "TEST_WELCH", "field": "days_to_convert", "split_by": "arm", "label": "days_to_convert",
      "params": {"reference": "old_page"}},
     {"type": "TEST_PROP_Z", "field": "retained_30d", "split_by": "arm", "label": "retention_30d",
-     "params": {"success": "yes", "reference": "old_page"}}
+     "params": {"success": "1", "reference": "old_page"}}
   ]
 }
 ```
@@ -275,7 +278,7 @@ only the 1,281 payers, because the null rows for non-payers drop out of the test
 
 Before testing revenue, look at its shape. [`req/05_revenue_shape.compose.json`](req/05_revenue_shape.compose.json)
 is a two-slot Compose request: all users grouped by arm, and paying users only (`FILTER_INCLUDE
-paid_converted = yes`) grouped by arm:
+paid_converted = 1`) grouped by arm:
 
 ```bash
 pulse api compose -r req/05_revenue_shape.compose.json --json
@@ -398,7 +401,7 @@ correction is computed over the same 12 p-values as before.
       "groups": [{"type": "GROUP_CATEGORY", "field": "device"}],
       "aggregations": [{"type": "AGG_COUNT", "field": "user_id", "label": "users"}],
       "tests": [{"type": "TEST_PROP_Z", "field": "trial_started", "split_by": "arm",
-                 "label": "trial_start_lift", "params": {"success": "yes", "reference": "old_page"}}]
+                 "label": "trial_start_lift", "params": {"success": "1", "reference": "old_page"}}]
     }
   ]
 }
@@ -443,12 +446,11 @@ segment carries. That calls for a different test.
 ### Step 10 — Heterogeneity: is the effect really different in a segment?
 
 To ask whether the lift *differs* in a segment, fit a linear probability model with a treatment ×
-segment interaction. The 0/1 columns are built in-request with `ATTR_FORMULA`
-([`req/10_heterogeneity.json`](req/10_heterogeneity.json)):
+segment interaction. The target is the `trial_started` flag itself; the segment 0/1 columns are built
+in-request with `ATTR_FORMULA` ([`req/10_heterogeneity.json`](req/10_heterogeneity.json)):
 
 ```json
 "attributes": [
-  {"type": "ATTR_FORMULA", "field": "trial_started", "label": "trial", "expression": "trial_started == \"yes\" ? 1 : 0"},
   {"type": "ATTR_FORMULA", "field": "device", "label": "mobile", "expression": "device == \"mobile\" ? 1 : 0"},
   {"type": "ATTR_FORMULA", "field": "device", "label": "new_page_x_mobile", "expression": "(device == \"mobile\" && arm == \"new_page\") ? 1 : 0"},
   {"type": "ATTR_FORMULA", "field": "region", "label": "na", "expression": "region == \"NA\" ? 1 : 0"},
@@ -456,9 +458,9 @@ segment interaction. The 0/1 columns are built in-request with `ATTR_FORMULA`
 ],
 "multiplicity": {"method": "holm", "family": "request"},
 "regressions": [
-  {"type": "REG_OLS", "name": "trial_by_mobile", "target": "trial", "predictors": ["is_variant", "mobile", "new_page_x_mobile"],
+  {"type": "REG_OLS", "name": "trial_by_mobile", "target": "trial_started", "predictors": ["is_variant", "mobile", "new_page_x_mobile"],
    "multiplicity": {"method": "holm", "coefficients": ["new_page_x_mobile"]}},
-  {"type": "REG_OLS", "name": "trial_by_na",     "target": "trial", "predictors": ["is_variant", "na", "new_page_x_na"],
+  {"type": "REG_OLS", "name": "trial_by_na",     "target": "trial_started", "predictors": ["is_variant", "na", "new_page_x_na"],
    "multiplicity": {"method": "holm", "coefficients": ["new_page_x_na"]}}
 ]
 ```

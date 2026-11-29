@@ -17,12 +17,12 @@
         "reject_null": true,
         "details": {
           "groups": [
-            "defaulted",
-            "performing"
+            "0",
+            "1"
           ],
           "n": [
-            5151,
-            36849
+            36849,
+            5151
           ]
         }
       },
@@ -36,12 +36,12 @@
         "reject_null": true,
         "details": {
           "groups": [
-            "defaulted",
-            "performing"
+            "0",
+            "1"
           ],
           "n": [
-            5151,
-            36849
+            36849,
+            5151
           ]
         }
       }
