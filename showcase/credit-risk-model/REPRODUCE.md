@@ -5,10 +5,9 @@ Everything runs through the `pulse` CLI. The cohort is regenerated from its synt
 ## 1. Build Pulse
 
 ```sh
-# Needs a Pulse build that includes the synth-realism work (pulse roadmap U52) and `--strict` on every
-# predict and process. Until the next Pulse tag carries both, build Pulse main from the local
-# checkout; from the casebook repo root (verified with v1.0.0-alpha.48-183-gf73256a98):
-make pulse PULSE_REF=main && cp bin/pulse /tmp/pulse
+# Needs Pulse v1.0.0 or later. From the casebook repo root, install the pinned release
+# (verified with v1.0.0; `make pulse` builds the same tag from a local checkout):
+make pulse-release && cp bin/pulse /tmp/pulse
 ```
 
 ## 2. Copy the example to a scratch location
@@ -84,7 +83,7 @@ The committed `results/` directory holds the responses from the reference run. A
 | 14 | `responses[2].tests[].statistic` | KS: final 0.35105694…, all-22 0.34985105…, true-PD 0.36006260…, leaky 0.93641799… |
 | 15 | `15_explain_request.txt` line 2 / `15_explain_response.txt` line 1 | `valid: true`; "3 responses side by side and 3 regression fits; 45 of 61 inferential findings show evidence at their alpha" |
 
-Reference run (pulse built from the v1 release branch, `v1.0.0-alpha.48-183-gf73256a98`), from a fresh copy of the directory: every value above matched.
+Reference run (pulse built from the v1 release branch, `v1.0.0-alpha.48-183-gf73256a98`), from a fresh copy of the directory: every value above matched. Re-run on the v1.0.0 release (2026-12-07): every output byte-identical.
 
 ## Notes
 

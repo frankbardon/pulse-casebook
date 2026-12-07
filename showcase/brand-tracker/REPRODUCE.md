@@ -2,13 +2,13 @@
 
 Everything runs through the `pulse` CLI. `jq` is used only to read figures out of the JSON responses (`verify.sh` compares figures and `tables.sh` writes the tables in `README.md`). `run.sh` itself checks nothing in the JSON: it runs every leaf that takes `--strict` under it and stops on the first non-zero exit status, because a `--json` command exits 1 whenever its envelope carries an error.
 
-The example needs a Pulse build with `pulse rake`, Compose banners with significance letters, the `*_VS_PRIOR` overlays and SPSS value labels. It also needs `--strict` on every predict and process and label bindings that reach crosstab axis keys and pairwise pair keys (steps 1, 3 and 9 read their quarter and region names from the response, not from a lookup in `tables.sh`). Until the next Pulse tag carries them, build Pulse `main` from the local checkout: `make pulse PULSE_REF=main` (this page was verified with `v1.0.0-alpha.48-182-gfa7ed3451`).
+The example needs a Pulse build with `pulse rake`, Compose banners with significance letters, the `*_VS_PRIOR` overlays and SPSS value labels. It also needs `--strict` on every predict and process and label bindings that reach crosstab axis keys and pairwise pair keys (steps 1, 3 and 9 read their quarter and region names from the response, not from a lookup in `tables.sh`). Pulse v1.0.0 carries all of them; `make pulse-release` installs the pinned release (this page was verified with `v1.0.0-alpha.48-182-gfa7ed3451`, and every output is byte-identical on v1.0.0).
 
 ## From a fresh checkout
 
 ```sh
 # 1. Build the CLI
-make pulse PULSE_REF=main && cp bin/pulse /tmp/pulse     # builds Pulse from the local checkout (root Makefile)
+make pulse-release && cp bin/pulse /tmp/pulse     # installs the pinned Pulse release, v1.0.0 (root Makefile)
 
 # 2. Copy the example somewhere disposable (it writes the cohorts, out/ and deliver/)
 rm -rf /tmp/brand-tracker && cp -r showcase/brand-tracker /tmp/brand-tracker

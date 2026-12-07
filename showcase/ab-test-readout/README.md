@@ -12,9 +12,8 @@ has the commands and the expected values.
 
 > **Pulse version.** The spec keeps its working columns out of the file with `"output": false` helper
 > fields, which arrive in Pulse v1.0.0-alpha.35 (the synth-realism work, roadmap U52). `run_all.sh`
-> also runs every predict and process under `--strict` and relies on exit statuses alone; until the
-> next Pulse tag carries that, build Pulse `main` with `make pulse PULSE_REF=main` (see
-> [`REPRODUCE.md`](REPRODUCE.md)).
+> also runs every predict and process under `--strict` and relies on exit statuses alone. Use Pulse
+> v1.0.0 or later (`make pulse-release`; see [`REPRODUCE.md`](REPRODUCE.md)).
 
 ## The business question
 

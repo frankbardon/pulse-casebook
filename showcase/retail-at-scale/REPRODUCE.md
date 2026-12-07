@@ -14,13 +14,13 @@ The showcase needs Pulse `v1.0.0-alpha.40` or later. Archive-wide lookups,
 section-opened archives and the `--shard-workers` / `--decode-workers` flags
 ship in `v1.0.0-alpha.22`, but before alpha.40 the retention chain does not fit
 16 GB without a memory limit. `run-all.sh` also runs every predict and process
-under `--strict` and relies on exit statuses alone; until the next Pulse tag
-carries that, build Pulse `main` from the local checkout (verified with
-`v1.0.0-alpha.48-183-gf73256a98`):
+under `--strict` and relies on exit statuses alone, which v1.0.0 carries.
+Install the pinned release (`make pulse` builds the same tag from a local
+checkout):
 
 ```sh
 cd <casebook repo root>
-make pulse PULSE_REF=main && cp bin/pulse /tmp/pulse
+make pulse-release && cp bin/pulse /tmp/pulse
 ```
 
 There is no separate bench program. The worker-count comparisons the old
