@@ -18,8 +18,8 @@ Pulse `v1.0.0-alpha.40`, the first release in which the retention chain fits 16 
 a memory limit; every other figure is from the alpha.22 run, except the two
 archive byte sizes in REPRODUCE.md, re-measured on the v1 release branch. Counts and sums
 are deterministic, and were re-checked with every predict and process under
-`--strict` on the v1 release branch, now on Pulse `main` (`make pulse PULSE_REF=main`, see
-[REPRODUCE.md](REPRODUCE.md)).
+`--strict` on the v1 release branch, and re-run on the Pulse v1.0.0 release
+(`make pulse-release`, see [REPRODUCE.md](REPRODUCE.md)).
 
 ## The business questions
 

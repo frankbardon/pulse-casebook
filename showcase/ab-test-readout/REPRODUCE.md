@@ -6,11 +6,9 @@ committed. The commands use `jq` only to pull numbers out of the Pulse JSON enve
 ## 1. Build Pulse and copy the example to a scratch directory
 
 ```bash
-# Needs a Pulse build that includes the synth-realism work (pulse roadmap U52) and `--strict`
-# on every predict and process. Until the next Pulse tag carries both, build the v1 release
-# branch of the local checkout; from the casebook repo root (verified with
-# v1.0.0-alpha.48-183-gf73256a98):
-make pulse PULSE_REF=main && cp bin/pulse /tmp/pulse
+# Needs Pulse v1.0.0 or later. From the casebook repo root, install the pinned release
+# (verified with v1.0.0; `make pulse` builds the same tag from a local checkout):
+make pulse-release && cp bin/pulse /tmp/pulse
 rm -rf /tmp/ab-test-readout && cp -r showcase/ab-test-readout /tmp/ab-test-readout
 cd /tmp/ab-test-readout
 ```

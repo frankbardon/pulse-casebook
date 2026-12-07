@@ -1,11 +1,11 @@
 # Pulse Casebook tasks. Run `make help` for the list.
 
-# Pulse is built from a local checkout (committed PULSE_REF only; the working tree
-# is left alone) while v1 is in flux. `make pulse-release` installs the same pinned
-# PULSE_VERSION from GitHub instead. Keep PULSE_REF and PULSE_VERSION on one tag.
+# `make pulse-release` installs the pinned PULSE_VERSION from its GitHub release
+# (checksum-verified). `make pulse` builds the same tag (PULSE_REF) from a local
+# checkout instead; the working tree is left alone. Keep both on one tag.
 PULSE_SRC     ?= $(abspath ../pulse)
-PULSE_REF     ?= v1.0.0-alpha.35
-PULSE_VERSION ?= v1.0.0-alpha.35
+PULSE_REF     ?= v1.0.0
+PULSE_VERSION ?= v1.0.0
 
 BIN     := bin
 PULSE   := $(abspath $(BIN)/pulse)

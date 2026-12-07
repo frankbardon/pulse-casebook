@@ -24,9 +24,9 @@ half its source strength.
 >
 > **Cohort union.** The twin-vs-source comparisons below are single `union` requests (roadmap U76),
 > which need Pulse `v1.0.0-alpha.46` or later (`capability:union`). `run.sh` also runs every process
-> under `--strict` and relies on exit statuses alone; until the next Pulse tag carries that,
-> build Pulse `main` (`make pulse PULSE_REF=main`, see [REPRODUCE.md](REPRODUCE.md)). The
-> responses in `out/` were recorded on `v1.0.0-alpha.48-183-gf73256a98`.
+> under `--strict` and relies on exit statuses alone; use Pulse v1.0.0 or later
+> (`make pulse-release`, see [REPRODUCE.md](REPRODUCE.md)). The responses in `out/` were
+> recorded on `v1.0.0-alpha.48-183-gf73256a98` and are byte-identical on v1.0.0.
 
 ---
 

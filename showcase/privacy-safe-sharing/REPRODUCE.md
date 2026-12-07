@@ -9,13 +9,13 @@ step is a Pulse CLI call; the script checks exit statuses only, never the JSON.
 The showcase needs Pulse `v1.0.0-alpha.46` or later: alpha.35 carries the synth-realism work
 (roadmap U52), and alpha.46 adds `capability:union` (roadmap U76) for the source-vs-twin
 comparisons, which are single `union` requests. `run.sh` also runs every process under `--strict`
-and relies on exit statuses alone; until the next Pulse tag carries that, build the v1 release
-branch by name (the casebook `Makefile` still pins alpha.35 for the other showcases). The responses
-were recorded on `v1.0.0-alpha.48-183-gf73256a98`. From the casebook repo root:
+and relies on exit statuses alone, which v1.0.0 carries. The responses were recorded on
+`v1.0.0-alpha.48-183-gf73256a98` and are byte-identical on the v1.0.0 release. From the casebook
+repo root:
 
 ```bash
-# 1. build the CLI from Pulse main (the root Makefile's pin is older)
-make pulse PULSE_REF=main && cp bin/pulse /tmp/pulse
+# 1. install the pinned Pulse release, v1.0.0 (root Makefile)
+make pulse-release && cp bin/pulse /tmp/pulse
 
 # 2. work on a scratch copy so nothing is written into the repo
 rm -rf /tmp/pss && cp -r showcase/privacy-safe-sharing /tmp/pss && cd /tmp/pss
